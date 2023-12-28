@@ -1,4 +1,4 @@
-#Branche główne
+## Branche główne
 -main
 -stabel
 ## Zasady dodwania featerów/bugfixów
