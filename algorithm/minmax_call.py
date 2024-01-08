@@ -21,6 +21,7 @@ Macierz o wymiarach 8x8 z wartościami oznaczającymi:
 5 - królowa
 6 - król bez możliwości roszady
 7 - król z możliwością roszady
+8 - wieża, która nei wykonała ruchu (ma potencjał wykonania roszady)
 
 Figury nasze są oznaczone wartościami dodatnimi i zaczynają 
 grę od pozycji dolnej macierzy, a figury przeciwnika są 
@@ -58,10 +59,8 @@ def call_minmax(position, max_depth):
     process = subprocess.Popen(run_minmax, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     output, error = process.communicate()
 
-
-
     # Przepisanie wyniku funkcji minmax.c do zmiennych board oraz mark
-
+    print(output)
     board = [[0 for _ in range(8)] for _ in range(8)]
     mark = ""
     mark_status = False
@@ -69,6 +68,7 @@ def call_minmax(position, max_depth):
     minus = False
     row = 0
     col = -1
+    free = False
 
     for elem in output:
 
@@ -79,10 +79,16 @@ def call_minmax(position, max_depth):
             mark += elem
             continue
 
-        if elem == " ":
+        if elem == " " and free == False:
             col += 1
+            free = True
             continue
         
+        free = False
+
+        if elem == " ":
+            continue
+
         if elem == "\n":
             row += 1
             col = -1
