@@ -4,7 +4,8 @@ import numpy as np
 '''
 TODO: sprawdzać jakim kolorem gra komputer/
         sprawdzać czy roszady są możliwe/
-            przekonwertować ruch ze stokfisza na ruch w formacie który pozostały program przyjmuje
+            przekonwertować ruch ze stokfisza na ruch w formacie który pozostały program przyjmuje/
+                    wyslac tablice/stockfisha na githuba naszego
 '''
 def matrix_to_fen(position_matrix):
     """
