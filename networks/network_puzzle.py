@@ -1,5 +1,5 @@
 # TODO ALL MAREK MROWKA
-
+#folder z polikami https://drive.google.com/file/d/1mlQjLq4OLAIdWM_IdVqMbibSJCnNIAK-/view?usp=drive_link
 # TODO ALL KUBA MIESZCZAK
 import pandas as pd
 import numpy as np
