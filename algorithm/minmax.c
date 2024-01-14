@@ -10,7 +10,7 @@
 //Deklaracja funkcji uzywanych w algorytmie, opis w poszczegolnych funkcjach
 
 int minmax(int** position, int max_depth, int is_maximizing);
-int figure_moves(int** position, int player, int row, int col, int max_depth, int is_maximizing, int first_move, int* ptr_actually_move, int* ptr_actually_new_figure);
+int figure_moves(int** position, int player, int row, int col, int max_depth, int is_maximizing, int first_move, int* ptr_actually_move, int* ptr_actually_new_figure, int* ptr_number_of_moves);
 int check_king(int** position, int player);
 int best_move(int** position, int max_depth);
 
@@ -18,7 +18,7 @@ int best_move(int** position, int max_depth);
 
 // Deklaracja zmiennej globalnej nadajaca wartosci poszczegolnym figurom o danych indeksach
 
-int points[8] = {0, 1, 5, 3, 3, 9, 9999, 9999};
+long int points[9] = {0, 1, 5, 3, 3, 9, 999999, 999999, 5};
 
 
 
@@ -27,12 +27,14 @@ int main(int argc, char *argv[])
 {
     // Wyswietlenie komunikatu o wprowadzeniu nieprawidlowej liczby danych
 
+    /*
     if (argc != 3)
     {
         printf("Uzycie: %s <position> <max_depth>\n", argv[0]);
         printf("ERROR: Nieprawidlowa liczba argumentow\n");
         return 1;
     }
+    */
 
 
 
@@ -60,7 +62,6 @@ int main(int argc, char *argv[])
 
     char* position = argv[1];
     int max_depth = atoi(argv[2]);
-
 
 
     // Zdefiniowanie tablicy dynamicznej do przepisania parametru
@@ -115,7 +116,7 @@ int main(int argc, char *argv[])
 
     // Wywolanie funkcji z algorytmem minmax
 
-    int mark = 0;
+    long int mark = 0;
     mark = best_move(board, max_depth);
 
 
@@ -154,7 +155,7 @@ int main(int argc, char *argv[])
 
 // Funkcja definiujaca ruchy poszczegolnych figur w szachach, jest czescia algorytmu minmax oraz dziala rekurencyjnie razem z funkcja minmax()
 
-int figure_moves(int** position, int player, int row, int col, int max_depth, int is_maximizing, int first_move, int* ptr_actually_move, int* ptr_actually_new_figure)
+int figure_moves(int** position, int player, int row, int col, int max_depth, int is_maximizing, int first_move, int* ptr_actually_move, int* ptr_actually_new_figure, int* ptr_number_of_moves)
 {
     // Deklaracja wszystkich zmiennych potrzebnych w algorytmie
 
@@ -166,7 +167,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     // Lista ocen zawierajaca oceny wykonanych wszystkich mozliwych
     // ruchow w tej iteracji
-    int marks[50];
+    long int marks[50];
     int length_marks = 0;
 
     // Zmienna zawierajaca informacje o indeksie zbitej figury
@@ -180,8 +181,8 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
     int length_moves = 0;
 
     // Deklaracja wstepnej oceny w zaleznosci od tego czy maksymalizujemy ocene czy nie
-    if (is_maximizing == 1) {actually_mark = -9999; }
-    else {actually_mark = 9999; }
+    if (is_maximizing == 1) {actually_mark = -3999999 - max_depth * 100000; }
+    else {actually_mark = 3999999 + max_depth * 100000; }
 
     // Zmienna przechowujaca najlepszy ruch w danej iteracji
     int actually_move[2] = {-1, -1};
@@ -201,7 +202,6 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     switch (figure)
     {
-
 
 
     // Sprawdzenie wszystkich mozliwych ruchow do wykonania przez pionka
@@ -247,104 +247,169 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
             }
         }
 
-        // Sprawdzenie wykonania ruchu dla pionka o zmianie go na inna figure na koncu planszy
-
-        if (row == 0 || row == 7)
+        if (row - 1 * player >= 0 && row - 1 * player < 8)
         {
-            for (size_t i = 2; i < 6; ++i)
+            // Sprawdzenie ruchu dla pionka o przejscie 1 pola do przodu
+
+            if (position[row - 1 * player][col] == 0)
             {
-                position[row][col] = i * player;
+                position[row][col] = 0;
+                position[row - 1 * player][col] = 1 * player;
 
-                if (check_king(position, player) == 0)
+                if (row - 1 * player == 0 || row - 1 * player == 7)
                 {
-                    if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[i] - 1; }
-                    else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[i] + 1; }
-
-                    if (first_move == 1)
+                    for (int i = 2; i < 6; ++i)
                     {
-                        moves[length_marks][0] = row;
-                        moves[length_marks][1] = col;
-                        new_figures[length_marks] = i;
-                    }
+                        position[row - 1 * player][col] = i * player;
 
-                    ++length_marks;
+                        if (check_king(position, player) == 0)
+                        {
+                            if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[i] - 1; }
+                            else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[i] + 1; }
+
+                            if (first_move == 1)
+                            {
+                                moves[length_marks][0] = row - 1;
+                                moves[length_marks][1] = col;
+                                new_figures[length_marks] = i;
+                            }
+
+                            ++length_marks;
+                        }
+                    }
+                }
+                else
+                {
+                    if (check_king(position, player) == 0)
+                    {
+                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0); }
+                        else {marks[length_marks] = minmax(position, max_depth - 1, 1); }
+
+                        if (first_move == 1)
+                        {
+                            moves[length_marks][0] = row - 1;
+                            moves[length_marks][1] = col;
+                        }
+
+                        ++length_marks;
+                    }
                 }
 
                 position[row][col] = 1 * player;
+                position[row - 1 * player][col] = 0;
             }
-        }
 
-        // Sprawdzenie ruchu dla pionka o przejscie 1 pola do przodu
+            // Sprawdzenie ruchu dla pionka o bicie figury na jeden skos
 
-        if (position[row - 1 * player][col] == 0)
-        {
-            position[row][col] = 0;
-            position[row - 1 * player][col] = 1 * player;
-
-            if (check_king(position, player) == 0)
+            if ((position[row - 1 * player][col - 1] < 0 && player > 0 || position[row - 1 * player][col - 1] > 0 && player < 0) && col - 1 >= 0)
             {
-                if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0); }
-                else {marks[length_marks] = minmax(position, max_depth - 1, 1); }
+                position[row][col] = 0;
+                previous_figure = position[row - 1 * player][col - 1];
+                position[row - 1 * player][col - 1] = 1 * player;
 
-                if (first_move == 1)
+                if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
                 {
-                    moves[length_marks][0] = row - 1;
-                    moves[length_marks][1] = col;
+                    position[row][col] = 1 * player;
+                    position[row - 1 * player][col - 1] = previous_figure;
+                    return -999999;
                 }
 
-                ++length_marks;
-            }
-
-            position[row][col] = 1 * player;
-            position[row - 1 * player][col] = 0;
-        }
-
-        // Sprawdzenie ruchu dla pionka o bicie figury na jeden skos
-
-        if (position[row - 1 * player][col - 1] < 0 && col - 1 >= 0)
-        {
-            position[row][col] = 0;
-            previous_figure = position[row - 1 * player][col - 1];
-            position[row - 1 * player][col - 1] = 1 * player;
-
-            if (check_king(position, player) == 0)
-            {
-                if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
-
-                if (first_move == 1)
+                if (row - 1 * player == 0 || row - 1 * player == 7)
                 {
-                    moves[length_marks][0] = row - 1;
-                    moves[length_marks][1] = col - 1;
+                    for (int i = 2; i < 6; ++i)
+                    {
+                        position[row - 1 * player][col - 1] = i * player;
+
+                        if (check_king(position, player) == 0)
+                        {
+                            if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[i] - 1 + points[- previous_figure * player]; }
+                            else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[i] + 1 - points[- previous_figure * player]; }
+
+                            if (first_move == 1)
+                            {
+                                moves[length_marks][0] = row - 1;
+                                moves[length_marks][1] = col - 1;
+                                new_figures[length_marks] = i;
+                            }
+
+                            ++length_marks;
+                        }
+                    }
+                }
+                else
+                {
+                    if (check_king(position, player) == 0)
+                    {
+                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+
+                        if (first_move == 1)
+                        {
+                            moves[length_marks][0] = row - 1;
+                            moves[length_marks][1] = col - 1;
+                        }
+
+                        ++length_marks;
+                    }
                 }
 
-                ++length_marks;
+                position[row][col] = 1 * player;
+                position[row - 1 * player][col - 1] = previous_figure;
             }
 
-            position[row][col] = 1 * player;
-            position[row - 1 * player][col - 1] = previous_figure;
-        }
+            // Sprawdzenie ruchu dla pionka o bicie figury na drugi skos
 
-        // Sprawdzenie ruchu dla pionka o bicie figury na drugi skos
-
-        if (position[row - 1 * player][col + 1] < 0 && col + 1 < 8)
-        {
-            position[row][col] = 0;
-            previous_figure = position[row - 1 * player][col + 1];
-            position[row - 1 * player][col + 1] = 1 * player;
-
-            if (check_king(position, player) == 0)
+            if ((position[row - 1 * player][col + 1] < 0 && player > 0 || position[row - 1 * player][col + 1] > 0 && player < 0) && col + 1 < 8)
             {
-                if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                position[row][col] = 0;
+                previous_figure = position[row - 1 * player][col + 1];
+                position[row - 1 * player][col + 1] = 1 * player;
 
-                moves[length_marks][0] = row - 1 * player;
-                moves[length_marks][1] = col + 1;
-                ++length_marks;
+                if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                {
+                    position[row][col] = 1 * player;
+                    position[row - 1 * player][col + 1] = previous_figure;
+                    return -999999;
+                }
+
+                if (row - 1 * player == 0 || row - 1 * player == 7)
+                {
+                    for (size_t i = 2; i < 6; ++i)
+                    {
+                        position[row - 1 * player][col + 1] = i * player;
+
+                        if (check_king(position, player) == 0)
+                        {
+                            if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[i] - 1 + points[- previous_figure * player]; }
+                            else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[i] + 1 - points[- previous_figure * player]; }
+
+                            if (first_move == 1)
+                            {
+                                moves[length_marks][0] = row - 1;
+                                moves[length_marks][1] = col + 1;
+                                new_figures[length_marks] = i;
+                            }
+
+                            ++length_marks;
+                        }
+                    }
+                }
+                else
+                {
+                    if (check_king(position, player) == 0)
+                    {
+                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+
+                        moves[length_marks][0] = row - 1 * player;
+                        moves[length_marks][1] = col + 1;
+                        ++length_marks;
+                    }
+                }
+
+                position[row][col] = 1 * player;
+                position[row - 1 * player][col + 1] = previous_figure;
             }
-
-            position[row][col] = 1 * player;
-            position[row - 1 * player][col + 1] = previous_figure;
         }
 
         break;
@@ -355,7 +420,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     case 2:
 
-        for (size_t i = 0; i < 8; ++i)
+        for (int i = 1; i < 8; ++i)
         {
             if (length_moves == 4) {break; }
 
@@ -365,7 +430,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || position[row + i][col] > 0)
                     {
-                        move_permit[0] == -1;
+                        move_permit[0] = -1;
                         ++length_moves;
                     }
                 }
@@ -373,7 +438,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || position[row + i][col] < 0)
                     {
-                        move_permit[0] == -1;
+                        move_permit[0] = -1;
                         ++length_moves;
                     }
                 }
@@ -383,6 +448,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     previous_figure = position[row + i][col];
                     position[row][col] = 0;
                     position[row + i][col] = 2 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 2 * player;
+                        position[row + i][col] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -415,7 +487,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || position[row - i][col] > 0)
                     {
-                        move_permit[1] == -1;
+                        move_permit[1] = -1;
                         ++length_moves;
                     }
                 }
@@ -423,7 +495,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || position[row - i][col] < 0)
                     {
-                        move_permit[1] == -1;
+                        move_permit[1] = -1;
                         ++length_moves;
                     }
                 }
@@ -433,6 +505,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     previous_figure = position[row - i][col];
                     position[row][col] = 0;
                     position[row - i][col] = 2 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 2 * player;
+                        position[row - i][col] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -465,7 +544,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col + i >= 8 || position[row][col + i] > 0)
                     {
-                        move_permit[2] == -1;
+                        move_permit[2] = -1;
                         ++length_moves;
                     }
                 }
@@ -473,7 +552,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col + i >= 8 || position[row][col + i] < 0)
                     {
-                        move_permit[2] == -1;
+                        move_permit[2] = -1;
                         ++length_moves;
                     }
                 }
@@ -483,6 +562,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     previous_figure = position[row][col + i];
                     position[row][col] = 0;
                     position[row][col + i] = 2 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 2 * player;
+                        position[row][col + i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -515,7 +601,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col - i < 0 || position[row][col - i] > 0)
                     {
-                        move_permit[3] == -1;
+                        move_permit[3] = -1;
                         ++length_moves;
                     }
                 }
@@ -523,7 +609,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col - i < 0 || position[row][col - i] < 0)
                     {
-                        move_permit[3] == -1;
+                        move_permit[3] = -1;
                         ++length_moves;
                     }
                 }
@@ -534,10 +620,17 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     position[row][col] = 0;
                     position[row][col - i] = 2 * player;
 
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 2 * player;
+                        position[row][col - i] = previous_figure;
+                        return -999999;
+                    }
+
                     if (check_king(position, player) == 0)
                     {
                         if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) + points[- previous_figure * player]; }
+                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
@@ -568,9 +661,9 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     case 3:
 
-        for (size_t k = -1; k <= 1; k = k + 2)
+        for (int k = -1; k <= 1; k = k + 2)
         {
-            for (size_t l = -1; l <= 1; l = l + 2)
+            for (int l = -1; l <= 1; l = l + 2)
             {
                 if (row + 1*k < 8 && row + 1*k >= 0 && col + 2*l < 8 && col + 2*l >= 0)
                 {
@@ -581,6 +674,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                             previous_figure = position[row + 1*k][col + 2*l];
                             position[row][col] = 0;
                             position[row + 1*k][col + 2*l] = 3 * player;
+
+                            if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                            {
+                                position[row][col] = 3 * player;
+                                position[row + 1*k][col + 2*l] = previous_figure;
+                                return -999999;
+                            }
 
                             if (check_king(position, player) == 0)
                             {
@@ -607,6 +707,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                             previous_figure = position[row + 1*k][col + 2*l];
                             position[row][col] = 0;
                             position[row + 1*k][col + 2*l] = 3 * player;
+
+                            if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                            {
+                                position[row][col] = 3 * player;
+                                position[row + 1*k][col + 2*l] = previous_figure;
+                                return -999999;
+                            }
 
                             if (check_king(position, player) == 0)
                             {
@@ -638,6 +745,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                             position[row][col] = 0;
                             position[row + 2*k][col + 1*l] = 3 * player;
 
+                            if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                            {
+                                position[row][col] = 3 * player;
+                                position[row + 2*k][col + 1*l] = previous_figure;
+                                return -999999;
+                            }
+
                             if (check_king(position, player) == 0)
                             {
                                 if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
@@ -663,6 +777,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                             previous_figure = position[row + 2*k][col + 1*l];
                             position[row][col] = 0;
                             position[row + 2*k][col + 1*l] = 3 * player;
+
+                            if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                            {
+                                position[row][col] = 3 * player;
+                                position[row + 2*k][col + 1*l] = previous_figure;
+                                return -999999;
+                            }
 
                             if (check_king(position, player) == 0)
                             {
@@ -694,7 +815,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     case 4:
 
-        for (size_t i = 0; i < 8; ++i)
+        for (int i = 1; i < 8; ++i)
         {
             if (length_moves == 4) {break; }
 
@@ -704,7 +825,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || col + i >= 8 || position[row + i][col + i] > 0)
                     {
-                        move_permit[0] == -1;
+                        move_permit[0] = -1;
                         ++length_moves;
                     }
                 }
@@ -712,7 +833,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || col + i >= 8 || position[row + i][col + i] < 0)
                     {
-                        move_permit[0] == -1;
+                        move_permit[0] = -1;
                         ++length_moves;
                     }
                 }
@@ -722,6 +843,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     previous_figure = position[row + i][col + i];
                     position[row][col] = 0;
                     position[row + i][col + i] = 4 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 4 * player;
+                        position[row + i][col + i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -754,7 +882,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || col - i < 0 || position[row - i][col - i] > 0)
                     {
-                        move_permit[1] == -1;
+                        move_permit[1] = -1;
                         ++length_moves;
                     }
                 }
@@ -762,16 +890,24 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || col - i < 0 || position[row - i][col - i] < 0)
                     {
-                        move_permit[1] == -1;
+                        move_permit[1] = -1;
                         ++length_moves;
                     }
                 }
+
 
                 if (move_permit[1] == 0)
                 {
                     previous_figure = position[row - i][col - i];
                     position[row][col] = 0;
                     position[row - i][col - i] = 4 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 4 * player;
+                        position[row - i][col - i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -804,7 +940,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || col + i >= 8 || position[row - i][col + i] > 0)
                     {
-                        move_permit[2] == -1;
+                        move_permit[2] = -1;
                         ++length_moves;
                     }
                 }
@@ -812,7 +948,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || col + i >= 8 || position[row - i][col + i] < 0)
                     {
-                        move_permit[2] == -1;
+                        move_permit[2] = -1;
                         ++length_moves;
                     }
                 }
@@ -822,6 +958,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     previous_figure = position[row - i][col + i];
                     position[row][col] = 0;
                     position[row - i][col + i] = 4 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 4 * player;
+                        position[row - i][col + i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -854,7 +997,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || col - i < 0 || position[row + i][col - i] > 0)
                     {
-                        move_permit[3] == -1;
+                        move_permit[3] = -1;
                         ++length_moves;
                     }
                 }
@@ -862,7 +1005,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || col - i < 0 || position[row + i][col - i] < 0)
                     {
-                        move_permit[3] == -1;
+                        move_permit[3] = -1;
                         ++length_moves;
                     }
                 }
@@ -872,6 +1015,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     previous_figure = position[row + i][col - i];
                     position[row][col] = 0;
                     position[row + i][col - i] = 4 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 4 * player;
+                        position[row + i][col - i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -907,7 +1057,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     case 5:
 
-        for (size_t i = 0; i < 8; ++i)
+        for (int i = 1; i < 8; ++i)
         {
             if (length_moves == 8) {break; }
 
@@ -917,7 +1067,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || position[row + i][col] > 0)
                     {
-                        move_permit[0] == -1;
+                        move_permit[0] = -1;
                         ++length_moves;
                     }
                 }
@@ -925,7 +1075,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || position[row + i][col] < 0)
                     {
-                        move_permit[0] == -1;
+                        move_permit[0] = -1;
                         ++length_moves;
                     }
                 }
@@ -934,7 +1084,14 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     previous_figure = position[row + i][col];
                     position[row][col] = 0;
-                    position[row + i][col] = 2 * player;
+                    position[row + i][col] = 5 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 5 * player;
+                        position[row + i][col] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -950,7 +1107,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                         ++length_marks;
                     }
 
-                    position[row][col] = 2 * player;
+                    position[row][col] = 5 * player;
                     position[row + i][col] = previous_figure;
 
                     if (previous_figure != 0)
@@ -967,7 +1124,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || position[row - i][col] > 0)
                     {
-                        move_permit[1] == -1;
+                        move_permit[1] = -1;
                         ++length_moves;
                     }
                 }
@@ -975,7 +1132,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || position[row - i][col] < 0)
                     {
-                        move_permit[1] == -1;
+                        move_permit[1] = -1;
                         ++length_moves;
                     }
                 }
@@ -984,7 +1141,14 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     previous_figure = position[row - i][col];
                     position[row][col] = 0;
-                    position[row - i][col] = 2 * player;
+                    position[row - i][col] = 5 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 5 * player;
+                        position[row - i][col] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -1000,7 +1164,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                         ++length_marks;
                     }
 
-                    position[row][col] = 2 * player;
+                    position[row][col] = 5 * player;
                     position[row - i][col] = previous_figure;
 
                     if (previous_figure != 0)
@@ -1017,7 +1181,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col + i >= 8 || position[row][col + i] > 0)
                     {
-                        move_permit[2] == -1;
+                        move_permit[2] = -1;
                         ++length_moves;
                     }
                 }
@@ -1025,7 +1189,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col + i >= 8 || position[row][col + i] < 0)
                     {
-                        move_permit[2] == -1;
+                        move_permit[2] = -1;
                         ++length_moves;
                     }
                 }
@@ -1034,7 +1198,14 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     previous_figure = position[row][col + i];
                     position[row][col] = 0;
-                    position[row][col + i] = 2 * player;
+                    position[row][col + i] = 5 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 5 * player;
+                        position[row][col + i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -1050,7 +1221,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                         ++length_marks;
                     }
 
-                    position[row][col] = 2 * player;
+                    position[row][col] = 5 * player;
                     position[row][col + i] = previous_figure;
 
                     if (previous_figure != 0)
@@ -1067,7 +1238,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col - i < 0 || position[row][col - i] > 0)
                     {
-                        move_permit[3] == -1;
+                        move_permit[3] = -1;
                         ++length_moves;
                     }
                 }
@@ -1075,7 +1246,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col - i < 0 || position[row][col - i] < 0)
                     {
-                        move_permit[3] == -1;
+                        move_permit[3] = -1;
                         ++length_moves;
                     }
                 }
@@ -1084,12 +1255,19 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     previous_figure = position[row][col - i];
                     position[row][col] = 0;
-                    position[row][col - i] = 2 * player;
+                    position[row][col - i] = 5 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 5 * player;
+                        position[row][col - i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
                         if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) + points[- previous_figure * player]; }
+                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
@@ -1100,7 +1278,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                         ++length_marks;
                     }
 
-                    position[row][col] = 2 * player;
+                    position[row][col] = 5 * player;
                     position[row][col - i] = previous_figure;
 
                     if (previous_figure != 0)
@@ -1117,7 +1295,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || col + i >= 8 || position[row + i][col + i] > 0)
                     {
-                        move_permit[4] == -1;
+                        move_permit[4] = -1;
                         ++length_moves;
                     }
                 }
@@ -1125,7 +1303,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || col + i >= 8 || position[row + i][col + i] < 0)
                     {
-                        move_permit[4] == -1;
+                        move_permit[4] = -1;
                         ++length_moves;
                     }
                 }
@@ -1134,7 +1312,14 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     previous_figure = position[row + i][col + i];
                     position[row][col] = 0;
-                    position[row + i][col + i] = 4 * player;
+                    position[row + i][col + i] = 5 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 5 * player;
+                        position[row + i][col + i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -1150,7 +1335,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                         ++length_marks;
                     }
 
-                    position[row][col] = 4 * player;
+                    position[row][col] = 5 * player;
                     position[row + i][col + i] = previous_figure;
 
                     if (previous_figure != 0)
@@ -1167,7 +1352,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || col - i < 0 || position[row - i][col - i] > 0)
                     {
-                        move_permit[5] == -1;
+                        move_permit[5] = -1;
                         ++length_moves;
                     }
                 }
@@ -1175,7 +1360,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || col - i < 0 || position[row - i][col - i] < 0)
                     {
-                        move_permit[5] == -1;
+                        move_permit[5] = -1;
                         ++length_moves;
                     }
                 }
@@ -1184,7 +1369,14 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     previous_figure = position[row - i][col - i];
                     position[row][col] = 0;
-                    position[row - i][col - i] = 4 * player;
+                    position[row - i][col - i] = 5 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 5 * player;
+                        position[row - i][col - i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -1200,7 +1392,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                         ++length_marks;
                     }
 
-                    position[row][col] = 4 * player;
+                    position[row][col] = 5 * player;
                     position[row - i][col - i] = previous_figure;
 
                     if (previous_figure != 0)
@@ -1217,7 +1409,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || col + i >= 8 || position[row - i][col + i] > 0)
                     {
-                        move_permit[6] == -1;
+                        move_permit[6] = -1;
                         ++length_moves;
                     }
                 }
@@ -1225,7 +1417,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || col + i >= 8 || position[row - i][col + i] < 0)
                     {
-                        move_permit[6] == -1;
+                        move_permit[6] = -1;
                         ++length_moves;
                     }
                 }
@@ -1234,7 +1426,14 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     previous_figure = position[row - i][col + i];
                     position[row][col] = 0;
-                    position[row - i][col + i] = 4 * player;
+                    position[row - i][col + i] = 5 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 5 * player;
+                        position[row - i][col + i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -1250,7 +1449,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                         ++length_marks;
                     }
 
-                    position[row][col] = 4 * player;
+                    position[row][col] = 5 * player;
                     position[row - i][col + i] = previous_figure;
 
                     if (previous_figure != 0)
@@ -1267,7 +1466,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || col - i < 0 || position[row + i][col - i] > 0)
                     {
-                        move_permit[7] == -1;
+                        move_permit[7] = -1;
                         ++length_moves;
                     }
                 }
@@ -1275,7 +1474,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || col - i < 0 || position[row + i][col - i] < 0)
                     {
-                        move_permit[7] == -1;
+                        move_permit[7] = -1;
                         ++length_moves;
                     }
                 }
@@ -1284,7 +1483,14 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     previous_figure = position[row + i][col - i];
                     position[row][col] = 0;
-                    position[row + i][col - i] = 4 * player;
+                    position[row + i][col - i] = 5 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 5 * player;
+                        position[row + i][col - i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -1300,7 +1506,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                         ++length_marks;
                     }
 
-                    position[row][col] = 4 * player;
+                    position[row][col] = 5 * player;
                     position[row + i][col - i] = previous_figure;
 
                     if (previous_figure != 0)
@@ -1320,19 +1526,26 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     case 6:
 
-        for (size_t i = -1; i <= 1; ++i)
+        for (int i = -1; i <= 1; ++i)
         {
-            for (size_t j = -1; j <= 1; ++j)
+            for (int j = -1; j <= 1; ++j)
             {
                 if (i == 0 && j == 0) {continue; }
 
                 if (row + i < 8 && row + i >= 0 && col + j < 8 && col + j >= 0)
                 {
-                    if (position[row + i][col + j] <= 0)
+                    if (position[row + i][col + j] <= 0 && player > 0 || position[row + i][col + j] >= 0 && player < 0)
                     {
                         previous_figure = position[row + i][col + j];
                         position[row][col] = 0;
                         position[row + i][col + j] = 6 * player;
+
+                        if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                        {
+                            position[row][col] = 6 * player;
+                            position[row + i][col + j] = previous_figure;
+                            return -999999;
+                        }
 
                         if (check_king(position, player) == 0)
                         {
@@ -1363,19 +1576,26 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     case 7:
 
-        for (size_t i = -1; i <= 1; ++i)
+        for (int i = -1; i <= 1; ++i)
         {
-            for (size_t j = -1; j <= 1; ++j)
+            for (int j = -1; j <= 1; ++j)
             {
                 if (i == 0 && j == 0) {continue; }
 
                 if (row + i < 8 && row + i >= 0 && col + j < 8 && col + j >= 0)
                 {
-                    if (position[row + i][col + j] <= 0)
+                    if (position[row + i][col + j] <= 0 && player > 0 || position[row + i][col + j] >= 0 && player < 0)
                     {
                         previous_figure = position[row + i][col + j];
                         position[row][col] = 0;
                         position[row + i][col + j] = 6 * player;
+
+                        if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                        {
+                            position[row][col] = 7 * player;
+                            position[row + i][col + j] = previous_figure;
+                            return -999999;
+                        }
 
                         if (check_king(position, player) == 0)
                         {
@@ -1398,31 +1618,53 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
             }
         }
 
-        for (size_t i = 0; i < 4; ++i)
+        for (int i = 1; i < 4; ++i)
         {
             if (position[row][col + i] != 0 && position[row][col + i] != 8 * player) {break; }
+            if (position[row][col + 1] != 0 || position[row][col + 2] != 0) {break; }
 
             if (position[row][col + i] == 8 * player)
             {
-                if (check_king(position, player) == 1) {break; }
-                position[row][col] = 0;
-                position[row][col + 1] = 6 * player;
-                if (check_king(position, player) == 1) {break; }
-                position[row][col + 1] = 0;
-                position[row][col + 2] = 6 * player;
-                if (check_king(position, player) == 1) {break; }
-                position[row][col + 1] = 2 * player;
-
-                if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0); }
-                else {marks[length_marks] = minmax(position, max_depth - 1, 1); }
-
-                if (first_move == 1)
+                if (check_king(position, player) == 1)
                 {
-                    moves[length_marks][0] = row;
-                    moves[length_marks][1] = col + 2;
+                    break;
                 }
 
-                ++length_marks;
+                position[row][col] = 0;
+                position[row][col + 1] = 6 * player;
+
+                if (check_king(position, player) == 1)
+                {
+                    position[row][col + 1] = 0;
+                    position[row][col] = 7 * player;
+                    break;
+                }
+
+                position[row][col + 1] = 0;
+                position[row][col + 2] = 6 * player;
+
+                if (check_king(position, player) == 1)
+                {
+                    position[row][col + 2] = 0;
+                    position[row][col] = 7 * player;
+                    break;
+                }
+
+                position[row][col + 1] = 2 * player;
+
+                if (check_king(position, player) == 0)
+                {
+                    if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0); }
+                    else {marks[length_marks] = minmax(position, max_depth - 1, 1); }
+
+                    if (first_move == 1)
+                    {
+                        moves[length_marks][0] = row;
+                        moves[length_marks][1] = col + 2;
+                    }
+
+                    ++length_marks;
+                }
 
                 position[row][col + 2] = 0;
                 position[row][col + 1] = 0;
@@ -1431,31 +1673,53 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
             }
         }
 
-        for (size_t i = 0; i < 4; ++i)
+        for (int i = 0; i < 4; ++i)
         {
-            if (position[row][col - i] != 0 && position[row][col - i] != 8) {break; }
+            if (position[row][col - i] != 0 && position[row][col - i] != 8 * player) {break; }
+            if (position[row][col - 1] != 0 || position[row][col - 2] != 0) {break; }
 
             if (position[row][col - i] == 8)
             {
-                if (check_king(position, player) == 1) {break; }
-                position[row][col] = 0;
-                position[row][col - 1] = 6 * player;
-                if (check_king(position, player) == 1) {break; }
-                position[row][col - 1] = 0;
-                position[row][col - 2] = 6 * player;
-                if (check_king(position, player) == 1) {break; }
-                position[row][col - 1] = 2 * player;
-
-                if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0); }
-                else {marks[length_marks] = minmax(position, max_depth - 1, 1); }
-
-                if (first_move == 1)
+                if (check_king(position, player) == 1)
                 {
-                    moves[length_marks][0] = row;
-                    moves[length_marks][1] = col + 2;
+                    break;
                 }
 
-                ++length_marks;
+                position[row][col] = 0;
+                position[row][col - 1] = 6 * player;
+
+                if (check_king(position, player) == 1)
+                {
+                    position[row][col - 1] = 0;
+                    position[row][col] = 7 * player;
+                    break;
+                }
+
+                position[row][col - 1] = 0;
+                position[row][col - 2] = 6 * player;
+
+                if (check_king(position, player) == 1)
+                {
+                    position[row][col - 2] = 0;
+                    position[row][col] = 7 * player;
+                    break;
+                }
+
+                position[row][col - 1] = 2 * player;
+
+                if (check_king(position, player) == 0)
+                {
+                    if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0); }
+                    else {marks[length_marks] = minmax(position, max_depth - 1, 1); }
+
+                    if (first_move == 1)
+                    {
+                        moves[length_marks][0] = row;
+                        moves[length_marks][1] = col + 2;
+                    }
+
+                    ++length_marks;
+                }
 
                 position[row][col - 2] = 0;
                 position[row][col - 1] = 0;
@@ -1472,7 +1736,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     case 8:
 
-        for (size_t i = 0; i < 8; ++i)
+        for (int i = 1; i < 8; ++i)
         {
             if (length_moves == 4) {break; }
 
@@ -1482,7 +1746,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || position[row + i][col] > 0)
                     {
-                        move_permit[0] == -1;
+                        move_permit[0] = -1;
                         ++length_moves;
                     }
                 }
@@ -1490,7 +1754,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row + i >= 8 || position[row + i][col] < 0)
                     {
-                        move_permit[0] == -1;
+                        move_permit[0] = -1;
                         ++length_moves;
                     }
                 }
@@ -1500,6 +1764,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     previous_figure = position[row + i][col];
                     position[row][col] = 0;
                     position[row + i][col] = 2 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 8 * player;
+                        position[row + i][col] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -1532,7 +1803,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || position[row - i][col] > 0)
                     {
-                        move_permit[1] == -1;
+                        move_permit[1] = -1;
                         ++length_moves;
                     }
                 }
@@ -1540,7 +1811,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (row - i < 0 || position[row - i][col] < 0)
                     {
-                        move_permit[1] == -1;
+                        move_permit[1] = -1;
                         ++length_moves;
                     }
                 }
@@ -1550,6 +1821,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     previous_figure = position[row - i][col];
                     position[row][col] = 0;
                     position[row - i][col] = 2 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 8 * player;
+                        position[row - i][col] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -1582,7 +1860,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col + i >= 8 || position[row][col + i] > 0)
                     {
-                        move_permit[2] == -1;
+                        move_permit[2] = -1;
                         ++length_moves;
                     }
                 }
@@ -1590,7 +1868,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col + i >= 8 || position[row][col + i] < 0)
                     {
-                        move_permit[2] == -1;
+                        move_permit[2] = -1;
                         ++length_moves;
                     }
                 }
@@ -1600,6 +1878,13 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     previous_figure = position[row][col + i];
                     position[row][col] = 0;
                     position[row][col + i] = 2 * player;
+
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 8 * player;
+                        position[row][col + i] = previous_figure;
+                        return -999999;
+                    }
 
                     if (check_king(position, player) == 0)
                     {
@@ -1632,7 +1917,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col - i < 0 || position[row][col - i] > 0)
                     {
-                        move_permit[3] == -1;
+                        move_permit[3] = -1;
                         ++length_moves;
                     }
                 }
@@ -1640,7 +1925,7 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (col - i < 0 || position[row][col - i] < 0)
                     {
-                        move_permit[3] == -1;
+                        move_permit[3] = -1;
                         ++length_moves;
                     }
                 }
@@ -1651,10 +1936,17 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                     position[row][col] = 0;
                     position[row][col - i] = 2 * player;
 
+                    if (is_maximizing == 0 && points[- previous_figure * player] > 99999)
+                    {
+                        position[row][col] = 8 * player;
+                        position[row][col - i] = previous_figure;
+                        return -999999;
+                    }
+
                     if (check_king(position, player) == 0)
                     {
                         if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) + points[- previous_figure * player]; }
+                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
@@ -1676,6 +1968,12 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 }
             }
         }
+
+        break;
+
+
+
+    default:
 
         break;
     }
@@ -1720,8 +2018,147 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
     ptr_actually_move[0] = actually_move[0];
     ptr_actually_move[1] = actually_move[1];
     *ptr_actually_new_figure = actually_new_figure;
+    *ptr_number_of_moves = length_marks;
 
     return actually_mark;
+}
+
+
+
+// Funkcja zaczynajaca algorytm zwracajaca najlepszy ruch dla gracza
+
+int best_move(int** position, int max_depth)
+{
+    int best_mark = -9999999;
+    int best_move[4] = {-1, -1, -1, -1};
+    int best_new_figure = 0;
+
+    for (int row = 0; row < 8; ++row)
+    {
+        for (int col = 0; col < 8; ++col)
+        {
+            if (position[row][col] > 0)
+            {
+                int actually_mark = 0;
+                int actually_move[2] = {-1, -1};
+                int actually_new_figure = 0;
+                int number_of_moves = 0;
+
+                actually_mark = figure_moves(position, 1, row, col, max_depth, 1, 1, actually_move, &actually_new_figure, &number_of_moves);
+
+                if (number_of_moves > 0 && actually_mark > best_mark)
+                {
+                    best_mark = actually_mark;
+                    best_move[0] = row;
+                    best_move[1] = col;
+                    best_move[2] = actually_move[0];
+                    best_move[3] = actually_move[1];
+                    best_new_figure = actually_new_figure;
+                }
+            }
+        }
+    }
+
+
+
+    printf("(%d)", best_move[0]);
+    printf("(%d)", best_move[1]);
+    printf("(%d)", best_move[2]);
+    printf("(%d)", best_move[3]);
+
+
+
+    if (best_move[0] >= 0 && best_move[1] >= 0 && best_move[2] >= 0 && best_move[3] >= 0)
+    {
+        if (best_move[0] < 8 && best_move[1] < 8 && best_move[2] < 8 && best_move[3] < 8)
+        {
+            if (best_move[2] == 0 && position[best_move[0]][best_move[1]] == 1)
+            {
+                position[best_move[2]][best_move[3]] = best_new_figure;
+                position[best_move[0]][best_move[1]] = 0;
+            }
+            else
+            {
+                if (position[best_move[0]][best_move[1]] == 7) {position[best_move[0]][best_move[1]] = 6; }
+                if (position[best_move[0]][best_move[1]] == 8) {position[best_move[0]][best_move[1]] = 2; }
+
+                position[best_move[2]][best_move[3]] = position[best_move[0]][best_move[1]];
+                position[best_move[0]][best_move[1]] = 0;
+            }
+        }
+    }
+
+
+
+    return best_mark;
+}
+
+
+
+// Funkcja minmax dzialajaca kooperatywnie z funkcja figures_moves za pomoca
+// rekurencji ocenia jakosc danego ruchu
+
+int minmax(int** position, int max_depth, int is_maximizing)
+{
+    if (max_depth == 0)
+    {
+        return 0;
+    }
+
+    if (is_maximizing)
+    {
+        int best_mark = -9999999;
+
+        for (size_t row = 0; row < 8; ++row)
+        {
+            for (size_t col = 0; col < 8; ++col)
+            {
+                if (position[row][col] > 0)
+                {
+                    int actually_mark = 0;
+                    int actually_move[2] = {-1, -1};
+                    int actually_new_figure = 0;
+                    int number_of_moves = 0;
+
+                    actually_mark = figure_moves(position, 1, row, col, max_depth, 1, 0, actually_move, &actually_new_figure, &number_of_moves);
+
+                    if (actually_mark > best_mark)
+                    {
+                        best_mark = actually_mark;
+                    }
+                }
+            }
+        }
+
+        return best_mark;
+    }
+    else
+    {
+        int worst_mark = 9999999;
+
+        for (size_t row = 0; row < 8; ++row)
+        {
+            for (size_t col = 0; col < 8; ++col)
+            {
+                if (position[row][col] < 0)
+                {
+                    int actually_mark = 0;
+                    int actually_move[2] = {-1, -1};
+                    int actually_new_figure = 0;
+                    int number_of_moves = 0;
+
+                    actually_mark = figure_moves(position, -1, row, col, max_depth, 0, 0, actually_move, &actually_new_figure, &number_of_moves);
+
+                    if (actually_mark < worst_mark)
+                    {
+                        worst_mark = actually_mark;
+                    }
+                }
+            }
+        }
+
+        return worst_mark;
+    }
 }
 
 
@@ -1739,9 +2176,9 @@ int check_king(int** position, int player)
 
 
 
-    for (size_t i = 0; i < 8; ++i)
+    for (int i = 0; i < 8; ++i)
     {
-        for (size_t j = 0; j < 8; ++j)
+        for (int j = 0; j < 8; ++j)
         {
             if (position[i][j] == king || position[i][j] == king + player)
             {
@@ -1754,19 +2191,32 @@ int check_king(int** position, int player)
 
 
 
-    for (size_t i = 0; i < 8; ++i)
+    for (int i = 1; i < 8; ++i)
     {
         if (checks_status == 8) {break; }
 
         if (checks[0] == 0)
         {
-            if (row + i >= 8 || position[row + i][col] != 0 && position[row + i][col] != (-player) * 5 && position[row + i][col] != (-player) * 2)
+            if (row + i >= 8 || position[row + i][col] != 0 && position[row + i][col] != (-player) * 5 && position[row + i][col] != (-player) * 2 && position[row + i][col] != (-player) * 6 && position[row + i][col] != (-player) * 7 && position[row + i][col] != (-player) * 8)
             {
                 checks[0] = -1;
                 ++checks_status;
             }
 
-            if (row + i < 8 && position[row + i][col] != 0 && (position[row + i][col] == (-player) * 5 || position[row + i][col] == (-player) * 2))
+            if (checks[0] == 0)
+            {
+                if (i == 1 && (position[row + i][col] == (-player) * 6 || position[row + i][col] == (-player) * 7))
+                {
+                    return 1;
+                }
+                else if (i != 1 && (position[row + i][col] == (-player) * 6 || position[row + i][col] == (-player) * 7))
+                {
+                    checks[0] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[0] == 0 && position[row + i][col] != 0 && (position[row + i][col] == (-player) * 5 || position[row + i][col] == (-player) * 2 || position[row + i][col] == (-player) * 8))
             {
                 return 1;
             }
@@ -1774,13 +2224,26 @@ int check_king(int** position, int player)
 
         if (checks[1] == 0)
         {
-            if (row - i < 0 || position[row - i][col] != 0 && position[row - i][col] != (-player) * 5 && position[row - i][col] != (-player) * 2)
+            if (row - i < 0 || position[row - i][col] != 0 && position[row - i][col] != (-player) * 5 && position[row - i][col] != (-player) * 2 && position[row - i][col] != (-player) * 6 && position[row - i][col] != (-player) * 7 && position[row - i][col] != (-player) * 8)
             {
                 checks[1] = -1;
                 ++checks_status;
             }
 
-            if (row - i >= 0 && position[row + i][col] != 0 && (position[row - i][col] == (-player) * 5 || position[row - i][col] == (-player) * 2))
+            if (checks[1] == 0)
+            {
+                if (i == 1 && (position[row - i][col] == (-player) * 6 || position[row - i][col] == (-player) * 7))
+                {
+                    return 1;
+                }
+                else if (i != 1 && (position[row - i][col] == (-player) * 6 || position[row - i][col] == (-player) * 7))
+                {
+                    checks[1] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[1] == 0 && position[row - i][col] != 0 && (position[row - i][col] == (-player) * 5 || position[row - i][col] == (-player) * 2 || position[row - i][col] == (-player) * 8))
             {
                 return 1;
             }
@@ -1788,13 +2251,26 @@ int check_king(int** position, int player)
 
         if (checks[2] == 0)
         {
-            if (col + i >= 8 || position[row][col + i] != 0 && position[row][col + i] != (-player) * 5 && position[row][col + i] != (-player) * 2)
+            if (col + i >= 8 || position[row][col + i] != 0 && position[row][col + i] != (-player) * 5 && position[row][col + i] != (-player) * 2 && position[row][col + i] != (-player) * 6 && position[row][col + i] != (-player) * 7 && position[row][col + i] != (-player) * 8)
             {
                 checks[2] = -1;
                 ++checks_status;
             }
 
-            if (col + i < 8 && position[row][col + i] != 0 && (position[row][col + i] == (-player) * 5 || position[row][col + i] == (-player) * 2))
+            if (checks[2] == 0)
+            {
+                if (i == 1 && (position[row][col + i] == (-player) * 6 || position[row][col + i] == (-player) * 7))
+                {
+                    return 1;
+                }
+                else if (i != 1 && (position[row][col + i] == (-player) * 6 || position[row][col + i] == (-player) * 7))
+                {
+                    checks[2] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[2] == 0 && position[row][col + i] != 0 && (position[row][col + i] == (-player) * 5 || position[row][col + i] == (-player) * 2 || position[row][col + i] == (-player) * 8))
             {
                 return 1;
             }
@@ -1802,13 +2278,26 @@ int check_king(int** position, int player)
 
         if (checks[3] == 0)
         {
-            if (col - i < 0 || position[row][col - i] != 0 && position[row][col - i] != (-player) * 5 && position[row][col - i] != (-player) * 2)
+            if (col - i < 0 || position[row][col - i] != 0 && position[row][col - i] != (-player) * 5 && position[row][col - i] != (-player) * 2 && position[row][col - i] != (-player) * 6 && position[row][col - i] != (-player) * 7 && position[row][col - i] != (-player) * 8)
             {
                 checks[3] = -1;
                 ++checks_status;
             }
 
-            if (col - i >= 0 && position[row + i][col] != 0 && (position[row][col - i] == (-player) * 5 || position[row][col - i] == (-player) * 2))
+            if (checks[3] == 0)
+            {
+                if (i == 1 && (position[row][col - i] == (-player) * 6 || position[row][col - i] == (-player) * 7))
+                {
+                    return 1;
+                }
+                else if (i != 1 && (position[row][col - i] == (-player) * 6 || position[row][col - i] == (-player) * 7))
+                {
+                    checks[3] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[3] == 0 && position[row][col - i] != 0 && (position[row][col - i] == (-player) * 5 || position[row][col - i] == (-player) * 2 || position[row][col - i] == (-player) * 8))
             {
                 return 1;
             }
@@ -1816,13 +2305,40 @@ int check_king(int** position, int player)
 
         if (checks[4] == 0)
         {
-            if (row + i >= 8 || col + i >= 8 || position[row + i][col + i] != 0 && position[row + i][col + i] != (-player) * 5 && position[row + i][col + i] != (-player) * 4)
+            if (row + i >= 8 || col + i >= 8 || position[row + i][col + i] != 0 && position[row + i][col + i] != (-player) * 5 && position[row + i][col + i] != (-player) * 4 && position[row + i][col + i] != (-player) * 1 && position[row + i][col + i] != (-player) * 6 && position[row + i][col + i] != (-player) * 7)
             {
                 checks[4] = -1;
                 ++checks_status;
             }
 
-            if (row + i < 8 && col + i < 8 && position[row + i][col + i] != 0 && (position[row + i][col + i] == (-player) * 5 || position[row + i][col + i] == (-player) * 4))
+            if (checks[4] == 0)
+            {
+                if (row + i == row - player && position[row + i][col + i] == (-player) * 1)
+                {
+                    return 1;
+                }
+
+                if (row + i != row - player && position[row + i][col + i] == (-player) * 1)
+                {
+                    checks[4] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[4] == 0)
+            {
+                if (i == 1 && (position[row + i][col + i] == (-player) * 6 || position[row + i][col + i] == (-player) * 7))
+                {
+                    return 1;
+                }
+                else if (i != 1 && (position[row + i][col + i] == (-player) * 6 || position[row + i][col + i] == (-player) * 7))
+                {
+                    checks[4] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[4] == 0 && position[row + i][col + i] != 0 && (position[row + i][col + i] == (-player) * 5 || position[row + i][col + i] == (-player) * 4))
             {
                 return 1;
             }
@@ -1830,13 +2346,40 @@ int check_king(int** position, int player)
 
         if (checks[5] == 0)
         {
-            if (row + i >= 8 || col - i < 0 || position[row + i][col - i] != 0 && position[row + i][col - i] != (-player) * 5 && position[row + i][col - i] != (-player) * 4)
+            if (row + i >= 8 || col - i < 0 || position[row + i][col - i] != 0 && position[row + i][col - i] != (-player) * 5 && position[row + i][col - i] != (-player) * 4 && position[row + i][col - i] != (-player) * 1 && position[row + i][col - i] != (-player) * 6 && position[row + i][col - i] != (-player) * 7)
             {
                 checks[5] = -1;
                 ++checks_status;
             }
 
-            if (row + i < 8 && col - i >= 0 && position[row + i][col - i] != 0 && (position[row + i][col - i] == (-player) * 5 || position[row + i][col - i] == (-player) * 4))
+            if (checks[5] == 0)
+            {
+                if (row + i == row - player && position[row + i][col - i] == (-player) * 1)
+                {
+                    return 1;
+                }
+
+                if (row + i != row - player && position[row + i][col - i] == (-player) * 1)
+                {
+                    checks[5] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[5] == 0)
+            {
+                if (i == 1 && (position[row + i][col - i] == (-player) * 6 || position[row + i][col - i] == (-player) * 7))
+                {
+                    return 1;
+                }
+                else if (i != 1 && (position[row + i][col - i] == (-player) * 6 || position[row + i][col - i] == (-player) * 7))
+                {
+                    checks[5] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[5] == 0 && position[row + i][col - i] != 0 && (position[row + i][col - i] == (-player) * 5 || position[row + i][col - i] == (-player) * 4))
             {
                 return 1;
             }
@@ -1844,16 +2387,40 @@ int check_king(int** position, int player)
 
         if (checks[6] == 0)
         {
-            if (row - i < 0 || col - i < 0 || position[row - i][col - i] != 0 && position[row - i][col - i] != (-player) * 5 && position[row - i][col - i] != (-player) * 4)
+            if (row - i < 0 || col - i < 0 || position[row - i][col - i] != 0 && position[row - i][col - i] != (-player) * 5 && position[row - i][col - i] != (-player) * 4 && position[row - i][col - i] != (-player) * 1 && position[row - i][col - i] != (-player) * 6 && position[row - i][col - i] != (-player) * 7)
             {
-                if (i != 1 || i == 1 && position[row - i][col - i] != (-player) * 1)
+                checks[6] = -1;
+                ++checks_status;
+            }
+
+            if (checks[6] == 0)
+            {
+                if (row - i == row - player && position[row - i][col - i] == (-player) * 1)
+                {
+                    return 1;
+                }
+
+                if (row - i != row - player && position[row - i][col - i] == (-player) * 1)
                 {
                     checks[6] = -1;
                     ++checks_status;
                 }
             }
 
-            if (row - i >= 0 && col - i >= 0 && position[row - i][col - i] != 0 && (position[row - i][col - i] == (-player) * 5 || position[row - i][col - i] == (-player) * 4 || i == 1 && position[row - i][col - i] == (-player) * 1))
+            if (checks[6] == 0)
+            {
+                if (i == 1 && (position[row - i][col - i] == (-player) * 6 || position[row - i][col - i] == (-player) * 7))
+                {
+                    return 1;
+                }
+                else if (i != 1 && (position[row - i][col - i] == (-player) * 6 || position[row - i][col - i] == (-player) * 7))
+                {
+                    checks[6] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[6] == 0 && position[row - i][col - i] != 0 && (position[row - i][col - i] == (-player) * 5 || position[row - i][col - i] == (-player) * 4))
             {
                 return 1;
             }
@@ -1861,16 +2428,40 @@ int check_king(int** position, int player)
 
         if (checks[7] == 0)
         {
-            if (row - i < 0 || col + i >= 8 || position[row - i][col + i] != 0 && position[row - i][col + i] != (-player) * 5 && position[row - i][col + i] != (-player) * 4)
+            if (row - i < 0 || col + i >= 8 || position[row - i][col + i] != 0 && position[row - i][col + i] != (-player) * 5 && position[row - i][col + i] != (-player) * 4 && position[row - i][col + i] != (-player) * 1 && position[row - i][col + i] != (-player) * 6 && position[row - i][col + i] != (-player) * 7)
             {
-                if (i != 1 || i == 1 && position[row - i][col + i] != (-player) * 1)
+                checks[7] = -1;
+                ++checks_status;
+            }
+
+            if (checks[7] == 0)
+            {
+                if (row - i == row - player && position[row - i][col + i] == (-player) * 1)
+                {
+                    return 1;
+                }
+
+                if (row - i != row - player && position[row - i][col + i] == (-player) * 1)
                 {
                     checks[7] = -1;
                     ++checks_status;
                 }
             }
 
-            if (row - i >= 0 && col + i < 8 && position[row - i][col + i] != 0 && (position[row - i][col + i] == (-player) * 5 || position[row - i][col + i] == (-player) * 4 || i == 1 && position[row - i][col + i] == (-player) * 1))
+            if (checks[7] == 0)
+            {
+                if (i == 1 && (position[row - i][col + i] == (-player) * 6 || position[row - i][col + i] == (-player) * 7))
+                {
+                    return 1;
+                }
+                else if (i != 1 && (position[row - i][col + i] == (-player) * 6 || position[row - i][col + i] == (-player) * 7))
+                {
+                    checks[7] = -1;
+                    ++checks_status;
+                }
+            }
+
+            if (checks[7] == 0 && position[row - i][col + i] != 0 && (position[row - i][col + i] == (-player) * 5 || position[row - i][col + i] == (-player) * 4))
             {
                 return 1;
             }
@@ -1879,9 +2470,9 @@ int check_king(int** position, int player)
 
 
 
-    for (size_t k = -1; k <= 1; k = k + 2)
+    for (int k = -1; k <= 1; k = k + 2)
     {
-        for (size_t l = -1; l <= 1; l = l + 2)
+        for (int l = -1; l <= 1; l = l + 2)
         {
             if (row + 1*k < 8 && row + 1*k >= 0 && col + 2*l < 8 && col + 2*l >= 0)
             {
@@ -1904,112 +2495,4 @@ int check_king(int** position, int player)
 
 
     return 0;
-}
-
-
-
-// Funkcja zaczynajaca algorytm zwracajaca najlepszy ruch dla gracza
-
-int best_move(int** position, int max_depth)
-{
-    int best_mark = -9999;
-    int best_move[4] = {-1, -1, -1, -1};
-    int best_new_figure = 0;
-
-    for (size_t row = 0; row < 8; ++row)
-    {
-        for (size_t col = 0; col < 8; ++col)
-        {
-            if (position[row][col] > 0)
-            {
-                int actually_mark = 0;
-                int actually_move[2] = {-1, -1};
-                int actually_new_figure = 0;
-
-                actually_mark = figure_moves(position, 1, row, col, max_depth, 1, 1, actually_move, &actually_new_figure);
-
-                if (actually_mark > best_mark)
-                {
-                    best_mark = actually_mark;
-                    best_move[0] = row;
-                    best_move[1] = col;
-                    best_move[2] = actually_move[0];
-                    best_move[3] = actually_move[1];
-                    best_new_figure = actually_new_figure;
-                }
-            }
-        }
-    }
-
-    position[best_move[2]][best_move[3]] = position[best_move[0]][best_move[1]];
-    position[best_move[0]][best_move[1]] = 0;
-
-    return best_mark;
-}
-
-
-
-// Funkcja minmax dzialajaca kooperatywnie z funkcja figures_moves za pomoca
-// rekurencji ocenia jakosc danego ruchu
-
-int minmax(int** position, int max_depth, int is_maximizing)
-{
-
-    if (max_depth == 0)
-    {
-        return 0;
-    }
-
-    if (is_maximizing)
-    {
-        int best_mark = -9999;
-
-        for (size_t row = 0; row < 8; ++row)
-        {
-            for (size_t col = 0; col < 8; ++col)
-            {
-                if (position[row][col] > 0)
-                {
-                    int actually_mark = 0;
-                    int actually_move[2] = {-1, -1};
-                    int actually_new_figure = 0;
-
-                    actually_mark = figure_moves(position, 1, row, col, max_depth, 1, 0, actually_move, &actually_new_figure);
-
-                    if (actually_mark > best_mark)
-                    {
-                        best_mark = actually_mark;
-                    }
-                }
-            }
-        }
-
-        return best_mark;
-    }
-    else
-    {
-        int best_mark = 9999;
-
-        for (size_t row = 0; row < 8; ++row)
-        {
-            for (size_t col = 0; col < 8; ++col)
-            {
-                if (position[row][col] < 0)
-                {
-                    int actually_mark = 0;
-                    int actually_move[2] = {-1, -1};
-                    int actually_new_figure = 0;
-
-                    actually_mark = figure_moves(position, -1, row, col, max_depth, 0, 0, actually_move, &actually_new_figure);
-
-                    if (actually_mark < best_mark)
-                    {
-                        best_mark = actually_mark;
-                    }
-                }
-            }
-        }
-
-        return best_mark;
-    }
 }

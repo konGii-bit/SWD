@@ -104,7 +104,10 @@ def call_minmax(position, max_depth):
             board[row][col] = -int(elem)
             minus = False
         
-    mark = int(mark)
+    try:
+        mark = int(mark)
+    except:
+        pass
 
 
 

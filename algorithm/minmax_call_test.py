@@ -14,6 +14,6 @@ if __name__ == "__main__":
             [8, 3, 4, 5, 7, 4, 3, 8]]
 
 
-    max_depth = 2
+    max_depth = 1
 
     print(mmc.call_minmax(position, max_depth))
