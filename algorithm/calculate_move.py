@@ -14,11 +14,11 @@ def get_neural_networks():
     return NNPos, NNPuz
 
 
-def calculate_move(position, networks, weights, max_time, decision_alg=1):
+def calculate_move(position, networks, weights, max_time, depth, decision_alg=1):
     if op.in_in_theory(position): return op.get_move_from_theory(position)
     if ed.in_in_theory(position): return ed.get_move_from_theory(position)
 
-    move_ranking = minmax.call_minmax(position)
+    move_ranking = minmax.call_minmax(position, depth)
     NNPos = networks[0]
     NNPuz = networks[1]
     i = 0
@@ -40,6 +40,6 @@ def calculate_move(position, networks, weights, max_time, decision_alg=1):
 
 def run_move_calculation(position):
     NNPos, NNPuz = get_neural_networks()
-    weights, max_time, decision_alg = decision.read_algorithm_values()
-    move = calculate_move(position, [NNPos, NNPuz], weights, max_time, decision_alg)
+    weights, max_time, decision_alg, depth = decision.read_algorithm_values()
+    move = calculate_move(position, [NNPos, NNPuz], weights, max_time, depth, decision_alg)
     return move
