@@ -60,57 +60,126 @@ def call_minmax(position, max_depth):
     output, error = process.communicate()
 
     # Przepisanie wyniku funkcji minmax.c do zmiennych board oraz mark
-    print(output)
-    board = [[0 for _ in range(8)] for _ in range(8)]
-    mark = ""
-    mark_status = False
 
-    minus = False
-    row = 0
-    col = -1
-    free = False
+    lst = []
+    i = 0
 
-    for elem in output:
-
-        if not mark_status:
-            if elem == "\n":
-                mark_status = True
-                continue
-            mark += elem
-            continue
-
-        if elem == " " and free == False:
-            col += 1
-            free = True
-            continue
+    while i < len(output):
         
-        free = False
+        permit = False
+        element = []
 
-        if elem == " ":
-            continue
+        while output[i] != "[":
+            i += 1 
 
-        if elem == "\n":
-            row += 1
-            col = -1
-            continue
+            if i == len(output):
+                permit = True
+                break
 
-        if elem == "-":
-            minus = True
-            continue
+        if permit:
+            break
 
-        if not minus:
-            board[row][col] = int(elem)
-        else:
-            board[row][col] = -int(elem)
-            minus = False
+        if output[i] == "[":
+            j = i + 1
+
+            while output[j] != "]":
+                j += 1
+
+            element.append(int(output[i + 1 : j]))
+            i = j + 1
+
+        board = [[0 for _ in range(8)] for _ in range(8)]
+        row = 0
+        col = 0
+
+        if output[i] == "{":
+
+            while 1:
+
+                j = i + 1
+
+                while output[j] != "(" and output[j] != "}":
+                    j += 1
+
+                if output[j] == "}":
+                    break
+
+                k = j + 1
+
+                while 1:
+                    
+                    while output[k] != "|" and output[k] != ")":
+                        k += 1
+
+                    if output[k] == "|":
+                        board[row][col] = int(output[j + 1 : k])
+                        j = k
+                        k += 1
+                        col += 1
+
+                    if output[k] == ")":
+                        board[row][col] = int(output[j + 1 : k])
+                        i = k
+                        row += 1
+                        col = 0
+                        break
         
-    try:
-        mark = int(mark)
-    except:
-        pass
+        element.append(board)
+        element.reverse()
+        lst.append(element)
+
+
+
+    # board = [[0 for _ in range(8)] for _ in range(8)]
+    # mark = ""
+    # mark_status = False
+
+    # minus = False
+    # row = 0
+    # col = -1
+    # free = False
+
+    # for elem in output:
+
+    #     if not mark_status:
+    #         if elem == "\n":
+    #             mark_status = True
+    #             continue
+    #         mark += elem
+    #         continue
+
+    #     if elem == " " and free == False:
+    #         col += 1
+    #         free = True
+    #         continue
+        
+    #     free = False
+
+    #     if elem == " ":
+    #         continue
+
+    #     if elem == "\n":
+    #         row += 1
+    #         col = -1
+    #         continue
+
+    #     if elem == "-":
+    #         minus = True
+    #         continue
+
+    #     if not minus:
+    #         board[row][col] = int(elem)
+    #     else:
+    #         board[row][col] = -int(elem)
+    #         minus = False
+        
+    # try:
+    #     mark = int(mark)
+    # except:
+    #     pass
 
 
 
     # Zwrócenie wyników funkcji
 
-    return mark, board
+    return lst

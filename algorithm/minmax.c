@@ -10,9 +10,9 @@
 //Deklaracja funkcji uzywanych w algorytmie, opis w poszczegolnych funkcjach
 
 int minmax(int** position, int max_depth, int is_maximizing);
-int figure_moves(int** position, int player, int row, int col, int max_depth, int is_maximizing, int first_move, int* ptr_actually_move, int* ptr_actually_new_figure, int* ptr_number_of_moves);
+int figure_moves(int** position, int player, int row, int col, int max_depth, int is_maximizing, int first_move, int* ptr_actually_move, int* ptr_actually_new_figure, int* ptr_number_of_moves, long int* ptr_actually_marks, int ptr_actually_moves[50][4], int* ptr_actually_figures);
 int check_king(int** position, int player);
-int best_move(int** position, int max_depth);
+int best_move(int** position, int max_depth, int moves[200][4], long int marks[200], int figures[200], int* number_moves);
 
 
 
@@ -117,10 +117,21 @@ int main(int argc, char *argv[])
     // Wywolanie funkcji z algorytmem minmax
 
     long int mark = 0;
-    mark = best_move(board, max_depth);
+
+    int moves[200][4];
+    long int marks[200];
+    int figures[200];
+    int number_moves = 0;
+
+    int previous_figure = 0;
+    int permit_king = 0;
+    int permit_tower = 0;
+
+    mark = best_move(board, max_depth, moves, marks, figures, &number_moves);
 
 
 
+    /*
     // Zwrocenie wynikow dzialania funkcji za pomoca funkcji printf()
 
     printf("%d\n", mark);
@@ -133,6 +144,75 @@ int main(int argc, char *argv[])
             else {printf("  %d", board[i][j]); }
         }
         printf("\n");
+    }
+    */
+
+
+
+    for (size_t i = 0; i < number_moves; ++i)
+    {
+        printf("[%d]", marks[i]);
+
+        if (moves[i][0] >= 0 && moves[i][1] >= 0 && moves[i][2] >= 0 && moves[i][3] >= 0)
+        {
+            if (moves[i][0] < 8 && moves[i][1] < 8 && moves[i][2] < 8 && moves[i][3] < 8)
+            {
+                if (moves[i][2] == 0 && board[moves[i][0]][moves[i][1]] == 1)
+                {
+                    previous_figure = board[moves[i][2]][moves[i][3]];
+                    board[moves[i][2]][moves[i][3]] = figures[i];
+                    board[moves[i][0]][moves[i][1]] = 0;
+                }
+                else
+                {
+                    if (board[moves[i][0]][moves[i][1]] == 7) {board[moves[i][0]][moves[i][1]] = 6; permit_king = 1; }
+                    if (board[moves[i][0]][moves[i][1]] == 8) {board[moves[i][0]][moves[i][1]] = 2; permit_tower = 1; }
+
+                    previous_figure = board[moves[i][2]][moves[i][3]];
+                    board[moves[i][2]][moves[i][3]] = board[moves[i][0]][moves[i][1]];
+                    board[moves[i][0]][moves[i][1]] = 0;
+                }
+            }
+        }
+
+        printf("{");
+
+        for (size_t k = 0; k < 8; ++k)
+        {
+            printf("(");
+
+            for (size_t m = 0; m < 8; ++m)
+            {
+                if (board[k][m] < 0) {printf("%d", board[k][m]); }
+                else {printf("%d", board[k][m]); }
+
+                if (m < 7) {printf("|"); }
+            }
+
+            printf(")");
+        }
+
+        printf("}");
+
+        if (moves[i][0] >= 0 && moves[i][1] >= 0 && moves[i][2] >= 0 && moves[i][3] >= 0)
+        {
+            if (moves[i][0] < 8 && moves[i][1] < 8 && moves[i][2] < 8 && moves[i][3] < 8)
+            {
+                if (moves[i][2] == 0 && board[moves[i][0]][moves[i][1]] == 1)
+                {
+                    board[moves[i][0]][moves[i][1]] = board[moves[i][2]][moves[i][3]];
+                    board[moves[i][2]][moves[i][3]] = previous_figure;
+                }
+                else
+                {
+                    board[moves[i][0]][moves[i][1]] = board[moves[i][2]][moves[i][3]];
+                    board[moves[i][2]][moves[i][3]] = previous_figure;
+
+                    if (permit_king == 1) {board[moves[i][0]][moves[i][1]] = 7; permit_king = 0; }
+                    if (permit_tower == 1) {board[moves[i][0]][moves[i][1]] = 8; permit_tower = 0; }
+                }
+            }
+        }
     }
 
 
@@ -155,7 +235,7 @@ int main(int argc, char *argv[])
 
 // Funkcja definiujaca ruchy poszczegolnych figur w szachach, jest czescia algorytmu minmax oraz dziala rekurencyjnie razem z funkcja minmax()
 
-int figure_moves(int** position, int player, int row, int col, int max_depth, int is_maximizing, int first_move, int* ptr_actually_move, int* ptr_actually_new_figure, int* ptr_number_of_moves)
+int figure_moves(int** position, int player, int row, int col, int max_depth, int is_maximizing, int first_move, int* ptr_actually_move, int* ptr_actually_new_figure, int* ptr_number_of_moves, long int* ptr_actually_marks, int ptr_actually_moves[50][4], int* ptr_actually_figures)
 {
     // Deklaracja wszystkich zmiennych potrzebnych w algorytmie
 
@@ -163,12 +243,10 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
     int figure = position[row][col] * player;
 
     // Najlepsza ocena znaleziona w tym wykonaniu funkcji
-    int actually_mark;
+    long int actually_mark;
 
     // Lista ocen zawierajaca oceny wykonanych wszystkich mozliwych
     // ruchow w tej iteracji
-    long int marks[50];
-    int length_marks = 0;
 
     // Zmienna zawierajaca informacje o indeksie zbitej figury
     int previous_figure = 0;
@@ -187,14 +265,8 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
     // Zmienna przechowujaca najlepszy ruch w danej iteracji
     int actually_move[2] = {-1, -1};
 
-    // Zmienna przechowujaca wszystkie ruchy mozliwe dla danej figury
-    int moves[50][2];
-
     // W wypadku przerobienia pionka na figure tutaj zapisujemy informacje o nowej figurze
     int actually_new_figure = 0;
-
-    // Zmienna przechowujaca informacje o wszystkich nowych figurach
-    int new_figures[50];
 
 
 
@@ -219,10 +291,10 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                 if (check_king(position, player) == 0)
                 {
-                    marks[length_marks] = minmax(position, max_depth, 0);
-                    moves[length_marks][0] = row - 2;
-                    moves[length_marks][1] = col;
-                    ++length_marks;
+                    ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0);
+                    ptr_actually_moves[*ptr_number_of_moves][2] = row - 2;
+                    ptr_actually_moves[*ptr_number_of_moves][3] = col;
+                    ++*ptr_number_of_moves;
                 }
 
                 position[row][col] = 1;
@@ -238,8 +310,8 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                 if (check_king(position, player) == 0)
                 {
-                    marks[length_marks] = minmax(position, max_depth - 1, 1);
-                    ++length_marks;
+                    ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1);
+                    ++*ptr_number_of_moves;
                 }
 
                 position[row][col] = -1;
@@ -264,17 +336,17 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                         if (check_king(position, player) == 0)
                         {
-                            if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[i] - 1; }
-                            else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[i] + 1; }
+                            if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[i] - 1; }
+                            else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[i] + 1; }
 
                             if (first_move == 1)
                             {
-                                moves[length_marks][0] = row - 1;
-                                moves[length_marks][1] = col;
-                                new_figures[length_marks] = i;
+                                ptr_actually_moves[*ptr_number_of_moves][2] = row - 1;
+                                ptr_actually_moves[*ptr_number_of_moves][3] = col;
+                                ptr_actually_figures[*ptr_number_of_moves] = i;
                             }
 
-                            ++length_marks;
+                            ++*ptr_number_of_moves;
                         }
                     }
                 }
@@ -282,16 +354,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0); }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1); }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0); }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1); }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row - 1;
-                            moves[length_marks][1] = col;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row - 1;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
                 }
 
@@ -322,17 +394,17 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                         if (check_king(position, player) == 0)
                         {
-                            if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[i] - 1 + points[- previous_figure * player]; }
-                            else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[i] + 1 - points[- previous_figure * player]; }
+                            if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[i] - 1 + points[- previous_figure * player]; }
+                            else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[i] + 1 - points[- previous_figure * player]; }
 
                             if (first_move == 1)
                             {
-                                moves[length_marks][0] = row - 1;
-                                moves[length_marks][1] = col - 1;
-                                new_figures[length_marks] = i;
+                                ptr_actually_moves[*ptr_number_of_moves][2] = row - 1;
+                                ptr_actually_moves[*ptr_number_of_moves][3] = col - 1;
+                                ptr_actually_figures[*ptr_number_of_moves] = i;
                             }
 
-                            ++length_marks;
+                            ++*ptr_number_of_moves;
                         }
                     }
                 }
@@ -340,16 +412,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row - 1;
-                            moves[length_marks][1] = col - 1;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row - 1;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col - 1;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
                 }
 
@@ -380,17 +452,17 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                         if (check_king(position, player) == 0)
                         {
-                            if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[i] - 1 + points[- previous_figure * player]; }
-                            else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[i] + 1 - points[- previous_figure * player]; }
+                            if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[i] - 1 + points[- previous_figure * player]; }
+                            else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[i] + 1 - points[- previous_figure * player]; }
 
                             if (first_move == 1)
                             {
-                                moves[length_marks][0] = row - 1;
-                                moves[length_marks][1] = col + 1;
-                                new_figures[length_marks] = i;
+                                ptr_actually_moves[*ptr_number_of_moves][2] = row - 1;
+                                ptr_actually_moves[*ptr_number_of_moves][3] = col + 1;
+                                ptr_actually_figures[*ptr_number_of_moves] = i;
                             }
 
-                            ++length_marks;
+                            ++*ptr_number_of_moves;
                         }
                     }
                 }
@@ -398,12 +470,12 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
                 {
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
-                        moves[length_marks][0] = row - 1 * player;
-                        moves[length_marks][1] = col + 1;
-                        ++length_marks;
+                        ptr_actually_moves[*ptr_number_of_moves][2] = row - 1 * player;
+                        ptr_actually_moves[*ptr_number_of_moves][3] = col + 1;
+                        ++*ptr_number_of_moves;
                     }
                 }
 
@@ -458,16 +530,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row + i;
-                            moves[length_marks][1] = col;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row + i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 2 * player;
@@ -515,16 +587,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row - i;
-                            moves[length_marks][1] = col;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row - i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 2 * player;
@@ -572,16 +644,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row;
-                            moves[length_marks][1] = col + i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col + i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 2 * player;
@@ -629,16 +701,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row;
-                            moves[length_marks][1] = col - i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col - i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 2 * player;
@@ -684,16 +756,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                             if (check_king(position, player) == 0)
                             {
-                                if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                                else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                                if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                                else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                                 if (first_move == 1)
                                 {
-                                    moves[length_marks][0] = row + 1*k;
-                                    moves[length_marks][1] = col + 2*l;
+                                    ptr_actually_moves[*ptr_number_of_moves][2] = row + 1*k;
+                                    ptr_actually_moves[*ptr_number_of_moves][3] = col + 2*l;
                                 }
 
-                                ++length_marks;
+                                ++*ptr_number_of_moves;
                             }
 
                             position[row][col] = 3 * player;
@@ -717,16 +789,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                             if (check_king(position, player) == 0)
                             {
-                                if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                                else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                                if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                                else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                                 if (first_move == 1)
                                 {
-                                    moves[length_marks][0] = row + 1*k;
-                                    moves[length_marks][1] = col + 2*l;
+                                    ptr_actually_moves[*ptr_number_of_moves][2] = row + 1*k;
+                                    ptr_actually_moves[*ptr_number_of_moves][3] = col + 2*l;
                                 }
 
-                                ++length_marks;
+                                ++*ptr_number_of_moves;
                             }
 
                             position[row][col] = 3 * player;
@@ -754,16 +826,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                             if (check_king(position, player) == 0)
                             {
-                                if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                                else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                                if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                                else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                                 if (first_move == 1)
                                 {
-                                    moves[length_marks][0] = row + 2*k;
-                                    moves[length_marks][1] = col + 1*l;
+                                    ptr_actually_moves[*ptr_number_of_moves][2] = row + 2*k;
+                                    ptr_actually_moves[*ptr_number_of_moves][3] = col + 1*l;
                                 }
 
-                                ++length_marks;
+                                ++*ptr_number_of_moves;
                             }
 
                             position[row][col] = 3 * player;
@@ -787,16 +859,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                             if (check_king(position, player) == 0)
                             {
-                                if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                                else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                                if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                                else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                                 if (first_move == 1)
                                 {
-                                    moves[length_marks][0] = row + 2*k;
-                                    moves[length_marks][1] = col + 1*l;
+                                    ptr_actually_moves[*ptr_number_of_moves][2] = row + 2*k;
+                                    ptr_actually_moves[*ptr_number_of_moves][3] = col + 1*l;
                                 }
 
-                                ++length_marks;
+                                ++*ptr_number_of_moves;
                             }
 
                             position[row][col] = 3 * player;
@@ -853,16 +925,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row + i;
-                            moves[length_marks][1] = col + i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row + i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col + i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 4 * player;
@@ -911,16 +983,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row - i;
-                            moves[length_marks][1] = col - i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row - i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col - i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 4 * player;
@@ -968,16 +1040,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row - i;
-                            moves[length_marks][1] = col + i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row - i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col + i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 4 * player;
@@ -1025,16 +1097,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row + i;
-                            moves[length_marks][1] = col - i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row + i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col - i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 4 * player;
@@ -1095,16 +1167,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row + i;
-                            moves[length_marks][1] = col;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row + i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 5 * player;
@@ -1152,16 +1224,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row - i;
-                            moves[length_marks][1] = col;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row - i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 5 * player;
@@ -1209,16 +1281,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row;
-                            moves[length_marks][1] = col + i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col + i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 5 * player;
@@ -1266,16 +1338,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row;
-                            moves[length_marks][1] = col - i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col - i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 5 * player;
@@ -1323,16 +1395,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row + i;
-                            moves[length_marks][1] = col + i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row + i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col + i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 5 * player;
@@ -1380,16 +1452,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row - i;
-                            moves[length_marks][1] = col - i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row - i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col - i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 5 * player;
@@ -1437,16 +1509,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row - i;
-                            moves[length_marks][1] = col + i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row - i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col + i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 5 * player;
@@ -1494,16 +1566,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row + i;
-                            moves[length_marks][1] = col - i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row + i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col - i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 5 * player;
@@ -1549,16 +1621,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                         if (check_king(position, player) == 0)
                         {
-                            if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                            else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                            if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                            else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                             if (first_move == 1)
                             {
-                                moves[length_marks][0] = row + i;
-                                moves[length_marks][1] = col + j;
+                                ptr_actually_moves[*ptr_number_of_moves][2] = row + i;
+                                ptr_actually_moves[*ptr_number_of_moves][3] = col + j;
                             }
 
-                            ++length_marks;
+                            ++*ptr_number_of_moves;
                         }
 
                         position[row][col] = 6 * player;
@@ -1599,16 +1671,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                         if (check_king(position, player) == 0)
                         {
-                            if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                            else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                            if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                            else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                             if (first_move == 1)
                             {
-                                moves[length_marks][0] = row + i;
-                                moves[length_marks][1] = col + j;
+                                ptr_actually_moves[*ptr_number_of_moves][2] = row + i;
+                                ptr_actually_moves[*ptr_number_of_moves][3] = col + j;
                             }
 
-                            ++length_marks;
+                            ++*ptr_number_of_moves;
                         }
 
                         position[row][col] = 7 * player;
@@ -1654,16 +1726,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                 if (check_king(position, player) == 0)
                 {
-                    if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0); }
-                    else {marks[length_marks] = minmax(position, max_depth - 1, 1); }
+                    if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0); }
+                    else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1); }
 
                     if (first_move == 1)
                     {
-                        moves[length_marks][0] = row;
-                        moves[length_marks][1] = col + 2;
+                        ptr_actually_moves[*ptr_number_of_moves][2] = row;
+                        ptr_actually_moves[*ptr_number_of_moves][3] = col + 2;
                     }
 
-                    ++length_marks;
+                    ++*ptr_number_of_moves;
                 }
 
                 position[row][col + 2] = 0;
@@ -1709,16 +1781,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                 if (check_king(position, player) == 0)
                 {
-                    if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0); }
-                    else {marks[length_marks] = minmax(position, max_depth - 1, 1); }
+                    if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0); }
+                    else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1); }
 
                     if (first_move == 1)
                     {
-                        moves[length_marks][0] = row;
-                        moves[length_marks][1] = col + 2;
+                        ptr_actually_moves[*ptr_number_of_moves][2] = row;
+                        ptr_actually_moves[*ptr_number_of_moves][3] = col + 2;
                     }
 
-                    ++length_marks;
+                    ++*ptr_number_of_moves;
                 }
 
                 position[row][col - 2] = 0;
@@ -1774,16 +1846,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row + i;
-                            moves[length_marks][1] = col;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row + i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 8 * player;
@@ -1831,16 +1903,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row - i;
-                            moves[length_marks][1] = col;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row - i;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 8 * player;
@@ -1888,16 +1960,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row;
-                            moves[length_marks][1] = col + i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col + i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 8 * player;
@@ -1945,16 +2017,16 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
                     if (check_king(position, player) == 0)
                     {
-                        if (is_maximizing == 1) {marks[length_marks] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
-                        else {marks[length_marks] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
+                        if (is_maximizing == 1) {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth, 0) + points[- previous_figure * player]; }
+                        else {ptr_actually_marks[*ptr_number_of_moves] = minmax(position, max_depth - 1, 1) - points[- previous_figure * player]; }
 
                         if (first_move == 1)
                         {
-                            moves[length_marks][0] = row;
-                            moves[length_marks][1] = col - i;
+                            ptr_actually_moves[*ptr_number_of_moves][2] = row;
+                            ptr_actually_moves[*ptr_number_of_moves][3] = col - i;
                         }
 
-                        ++length_marks;
+                        ++*ptr_number_of_moves;
                     }
 
                     position[row][col] = 8 * player;
@@ -1985,27 +2057,27 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
     if (is_maximizing == 1)
     {
-        for (size_t i = 0; i < length_marks; ++i)
+        for (size_t i = 0; i < *ptr_number_of_moves; ++i)
         {
-            if (marks[i] > actually_mark)
+            if (ptr_actually_marks[i] > actually_mark)
             {
-                actually_mark = marks[i];
-                actually_move[0] = moves[i][0];
-                actually_move[1] = moves[i][1];
-                actually_new_figure = new_figures[i];
+                actually_mark = ptr_actually_marks[i];
+                actually_move[0] = ptr_actually_moves[i][2];
+                actually_move[1] = ptr_actually_moves[i][3];
+                actually_new_figure = ptr_actually_figures[i];
             }
         }
     }
     else
     {
-        for (size_t i = 0; i < length_marks; ++i)
+        for (size_t i = 0; i < *ptr_number_of_moves; ++i)
         {
-            if (marks[i] < actually_mark)
+            if (ptr_actually_marks[i] < actually_mark)
             {
-                actually_mark = marks[i];
-                actually_move[0] = moves[i][0];
-                actually_move[1] = moves[i][1];
-                actually_new_figure = new_figures[i];
+                actually_mark = ptr_actually_marks[i];
+                actually_move[0] = ptr_actually_moves[i][2];
+                actually_move[1] = ptr_actually_moves[i][3];
+                actually_new_figure = ptr_actually_figures[i];
             }
         }
     }
@@ -2018,7 +2090,6 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
     ptr_actually_move[0] = actually_move[0];
     ptr_actually_move[1] = actually_move[1];
     *ptr_actually_new_figure = actually_new_figure;
-    *ptr_number_of_moves = length_marks;
 
     return actually_mark;
 }
@@ -2027,9 +2098,9 @@ int figure_moves(int** position, int player, int row, int col, int max_depth, in
 
 // Funkcja zaczynajaca algorytm zwracajaca najlepszy ruch dla gracza
 
-int best_move(int** position, int max_depth)
+int best_move(int** position, int max_depth, int moves[200][4], long int marks[200], int figures[200], int* number_moves)
 {
-    int best_mark = -9999999;
+    long int best_mark = -9999999;
     int best_move[4] = {-1, -1, -1, -1};
     int best_new_figure = 0;
 
@@ -2042,11 +2113,29 @@ int best_move(int** position, int max_depth)
                 int actually_mark = 0;
                 int actually_move[2] = {-1, -1};
                 int actually_new_figure = 0;
-                int number_of_moves = 0;
 
-                actually_mark = figure_moves(position, 1, row, col, max_depth, 1, 1, actually_move, &actually_new_figure, &number_of_moves);
+                int actually_moves[50][4];
+                long int actually_marks[50];
+                int actually_figures[50];
+                int actually_number_moves = 0;
 
-                if (number_of_moves > 0 && actually_mark > best_mark)
+                actually_mark = figure_moves(position, 1, row, col, max_depth, 1, 1, actually_move, &actually_new_figure, &actually_number_moves, actually_marks, actually_moves, actually_figures);
+
+                for (size_t i = 0; i < actually_number_moves; ++i)
+                {
+                    moves[*number_moves + i][0] = row;
+                    moves[*number_moves + i][1] = col;
+                    moves[*number_moves + i][2] = actually_moves[i][2];
+                    moves[*number_moves + i][3] = actually_moves[i][3];
+
+                    marks[*number_moves + i] = actually_marks[i];
+
+                    figures[*number_moves + i] = actually_figures[i];
+                }
+
+                *number_moves += actually_number_moves;
+
+                if (actually_number_moves > 0 && actually_mark > best_mark)
                 {
                     best_mark = actually_mark;
                     best_move[0] = row;
@@ -2061,13 +2150,7 @@ int best_move(int** position, int max_depth)
 
 
 
-    printf("(%d)", best_move[0]);
-    printf("(%d)", best_move[1]);
-    printf("(%d)", best_move[2]);
-    printf("(%d)", best_move[3]);
-
-
-
+    /*
     if (best_move[0] >= 0 && best_move[1] >= 0 && best_move[2] >= 0 && best_move[3] >= 0)
     {
         if (best_move[0] < 8 && best_move[1] < 8 && best_move[2] < 8 && best_move[3] < 8)
@@ -2087,6 +2170,17 @@ int best_move(int** position, int max_depth)
             }
         }
     }
+    */
+
+
+
+    /*
+    printf("(%d)", best_move[0]);
+    printf("(%d)", best_move[1]);
+    printf("(%d)", best_move[2]);
+    printf("(%d)", best_move[3]);
+    printf("|%d|\t", *number_moves);
+    */
 
 
 
@@ -2107,7 +2201,7 @@ int minmax(int** position, int max_depth, int is_maximizing)
 
     if (is_maximizing)
     {
-        int best_mark = -9999999;
+        long int best_mark = -9999999;
 
         for (size_t row = 0; row < 8; ++row)
         {
@@ -2118,9 +2212,13 @@ int minmax(int** position, int max_depth, int is_maximizing)
                     int actually_mark = 0;
                     int actually_move[2] = {-1, -1};
                     int actually_new_figure = 0;
-                    int number_of_moves = 0;
 
-                    actually_mark = figure_moves(position, 1, row, col, max_depth, 1, 0, actually_move, &actually_new_figure, &number_of_moves);
+                    int actually_moves[50][4];
+                    long int actually_marks[50];
+                    int actually_figures[50];
+                    int actually_number_moves = 0;
+
+                    actually_mark = figure_moves(position, 1, row, col, max_depth, 1, 0, actually_move, &actually_new_figure, &actually_number_moves, actually_marks, actually_moves, actually_figures);
 
                     if (actually_mark > best_mark)
                     {
@@ -2134,7 +2232,7 @@ int minmax(int** position, int max_depth, int is_maximizing)
     }
     else
     {
-        int worst_mark = 9999999;
+        long int worst_mark = 9999999;
 
         for (size_t row = 0; row < 8; ++row)
         {
@@ -2145,9 +2243,13 @@ int minmax(int** position, int max_depth, int is_maximizing)
                     int actually_mark = 0;
                     int actually_move[2] = {-1, -1};
                     int actually_new_figure = 0;
-                    int number_of_moves = 0;
 
-                    actually_mark = figure_moves(position, -1, row, col, max_depth, 0, 0, actually_move, &actually_new_figure, &number_of_moves);
+                    int actually_moves[50][4];
+                    long int actually_marks[50];
+                    int actually_figures[50];
+                    int actually_number_moves = 0;
+
+                    actually_mark = figure_moves(position, -1, row, col, max_depth, 0, 0, actually_move, &actually_new_figure, &actually_number_moves, actually_marks, actually_moves, actually_figures);
 
                     if (actually_mark < worst_mark)
                     {
