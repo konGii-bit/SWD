@@ -74,7 +74,7 @@ def create_network():
 
 
 # Funkcja zwraca wynik ewaluacji podanej sieci dla podanej pozycji, zwraca float
-def evalute_position(position, NN="network_position/model.h5"): 
+def evalute_position(position, NN="newtork_position/model.h5"): 
     for row in range(8):
         for col in range(8):
             if position[row][col]==8:
