@@ -11,7 +11,7 @@ def read_algorithm_values():
         i = 0
         for line in file:
             if i == 0:
-                i += 1
+                i += 1  
                 continue
             if i == 3:
                 a,b,c = line.split(',')

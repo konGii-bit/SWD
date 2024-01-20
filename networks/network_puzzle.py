@@ -51,35 +51,48 @@ def get_data(path='Dataset_puzzle_2M.csv'):
         y_train.append(new_data["scores"][id])
     return np.array(x_train), np.array(y_train)#,dtype="uint8") 
 
-x_train, y_train=get_data()
+# x_train, y_train=get_data()
 
 # Funkcja tworzy i zwraca siec z przeslanego pliku z parametrami nauczonej sieci, zwraca siec
 def create_network():
-model = keras.Sequential([
-    keras.layers.Flatten(input_shape=(8, 8)),
-    keras.layers.Dense(256, activation='relu'),
-    keras.layers.Dense(512, activation='relu'),
-    keras.layers.Dense(512, activation='relu'),
-    keras.layers.Dense(512, activation='relu'),
-    keras.layers.Dense(256, activation='relu'),
-    keras.layers.Dense(128, activation='relu'),
-    keras.layers.Dense(128, activation='relu'),
-    keras.layers.Dense(64, activation='relu'),
-    keras.layers.Dense(64, activation='relu'),
-    keras.layers.Dense(1)#, activation='sigmoid')
-])
+    model = keras.Sequential([
+        keras.layers.Flatten(input_shape=(8, 8)),
+        keras.layers.Dense(256, activation='relu'),
+        keras.layers.Dense(512, activation='relu'),
+        keras.layers.Dense(512, activation='relu'),
+        keras.layers.Dense(512, activation='relu'),
+        keras.layers.Dense(256, activation='relu'),
+        keras.layers.Dense(128, activation='relu'),
+        keras.layers.Dense(128, activation='relu'),
+        keras.layers.Dense(64, activation='relu'),
+        keras.layers.Dense(64, activation='relu'),
+        keras.layers.Dense(1)#, activation='sigmoid')
+    ])
 
-model.compile(optimizer='adam',
-              loss='mean_squared_error',
-              metrics=['accuracy'])
-history=model.fit(x_train, y_train, epochs=50, batch_size=1024)
+    model.compile(optimizer='adam',
+                loss='mean_squared_error',
+                metrics=['accuracy'])
+    history=model.fit(x_train, y_train, epochs=50, batch_size=1024)
 
-model.save('model_puzzle.v3')
+    model.save('model_puzzle.v3')
 
 
 # Funkcja zwraca wynik ewaluacji podanej sieci dla podanej pozycji, zwraca float
-def evalute_position(position, NN="model_puzzle.v3"): 
+def evalute_position(position, NN="networks/newtork_position/model.h5"): 
+    for row in range(8):
+        for col in range(8):
+            if position[row][col]==8:
+                position[row][col]=2
+            if position[row][col]==7:
+                position[row][col]=6
+            if position[row][col]==-7:
+                position[row][col]=-6
+            if position[row][col]==-8:
+                position[row][col]=-2
+    position=np.array(position)
+    print(position)
     model = models.load_model(NN)
     return float(model.predict(position.reshape(-1,8,8),verbose = 0))
+
 
 #evalute_position(x_train[0]) # Test(można odpalić)
