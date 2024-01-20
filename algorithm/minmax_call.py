@@ -52,7 +52,7 @@ def call_minmax(position, max_depth):
 
     # Kompilacja pliku minmax.c oraz uruchomienie go
 
-    compile_command = ["gcc", "-o", "MinMax", "minmax.c"]
+    compile_command = ["gcc", "-o", "MinMax", "algorithm/minmax.c"]
     run_minmax = ["MinMax", str(position), str(max_depth)]
 
     subprocess.run(compile_command, shell=True, capture_output=True, text=True)

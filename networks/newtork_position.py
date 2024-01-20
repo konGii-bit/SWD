@@ -1,4 +1,4 @@
-r# TODO ALL KUBA MIESZCZAK
+# TODO ALL KUBA MIESZCZAK
 import pandas as pd
 import numpy as np
 from tensorflow import keras
@@ -48,7 +48,7 @@ def get_data(path="newtork_position/Dataset.csv"):
         x_train.append(fixed_matrix)
         y_train.append(new_data["scores"][id])
     return np.array(x_train), np.array(y_train)#,dtype="uint8") 
-x_train, y_train=get_data()
+# x_train, y_train=get_data()
 
 # Funkcja tworzy i zwraca siec z przeslanego pliku z parametrami nauczonej sieci, zwraca siec
 def create_network():
@@ -74,7 +74,7 @@ def create_network():
 
 
 # Funkcja zwraca wynik ewaluacji podanej sieci dla podanej pozycji, zwraca float
-def evalute_position(position, NN="newtork_position/model.h5"): 
+def evalute_position(position, NN="networks/newtork_position/model.h5"): 
     for row in range(8):
         for col in range(8):
             if position[row][col]==8:
@@ -86,7 +86,6 @@ def evalute_position(position, NN="newtork_position/model.h5"):
             if position[row][col]==-8:
                 position[row][col]=-2
     position=np.array(position)
-    print(position)
     model = models.load_model(NN)
     return float(model.predict(position.reshape(-1,8,8),verbose = 0))
 
