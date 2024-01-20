@@ -25,14 +25,14 @@ def calculate_move(position, weights, max_time, depth, decision_alg=1):
     if decision_alg == 1:
         pos = decision.topsis(move_ranking, weights)
     if decision_alg == 2:
-        pos = decision.spcs(move_ranking, weights)
+        pos = decision.spcs(move_ranking)
 
     return pos
 
 
 def run_move_calculation(position):
-    weights, max_time, decision_alg, depth = [[0.7, 0.2, 0.1], 10, 1, 2]
-    move = calculate_move(position, weights, max_time, depth, decision_alg)
+    weights, max_time, decision_alg, depth = decision.read_algorithm_values()
+    move = calculate_move(position, weights, max_time, depth, 2)
     return move
 
 
@@ -44,7 +44,6 @@ position = [[-8, -3, -4, -5, -7, -4, -3, -8],
             [0, 0, 0, 0, 0, 0, 0, 0],
             [1, 1, 1, 1, 1, 1, 1, 1],
             [8, 3, 4, 5, 7, 4, 3, 8]]
-
 
 
 print(run_move_calculation(position))
