@@ -25,7 +25,7 @@ def read_algorithm_values():
 
 
 # DONE
-def dominated_points_filter(move_ranking):
+def point_filter(move_ranking):
     # move_ranking zawiera liste [pozycja, ocena]
     # ocena ma od 1 do 3 elementów
     # uzupelniam brakujace pozycje na podstawie istniejacych z mnoznikiem 0.7
@@ -33,31 +33,23 @@ def dominated_points_filter(move_ranking):
     for i in range(n):
         move = move_ranking[i]
         if len(move) == 2: move_ranking[i].append(0.7*move[1])
+        else: move_ranking[i][2] /= 100
         if len(move) == 3: move_ranking[i].append(0.35*(move[1] + move[2]))
+        else: move_ranking[i][3] /= 100
 
-    # wyznaczam punkty nie zdominowane
-    # podejscie naiwne ze wzgledu za stale maly rozmiar danych
-    new_ranking = []
-    for x in move_ranking:
-        flag = True
-        for y in move_ranking:
-            if x == y: continue
-            if (x[1] <= y[1]) and (x[2] <= y[2]) and (x[3] <= y[3]):
-                flag = False
-                break
-        if flag: new_ranking.append(x)
-    return new_ranking
+    return move_ranking
 
 
 #DONE
 def topsis(move_ranking, w):
     # move_ranking  zawiera liste [pozycja, ocena]
     # kazda ocena ma 3 elementy
-    # sklada sie z wylacznie punktow nie porownywalnych ze soba
     # wektor wag ukreslony w pliku tekstowym
+    x = []
+    for i in range(len(move_ranking)):
+        x.append(move_ranking[i][1:])
 
-    x = np.array(move_ranking)
-    x = x[:,1:].astype(int)
+    x = np.array(x)
     m,n = x.shape
     r = np.empty((m,n), dtype='float')
 
@@ -92,6 +84,5 @@ def topsis(move_ranking, w):
 def spcs(move_ranking, weights):
     # move_ranking  zawiera liste [pozycja, ocena]
     # kazda ocena ma 3 elementy
-    # sklada sie z wylacznie punktow nie porownywalnych ze soba
     # wektor wag ukreslony w pliku tekstowym
     pass

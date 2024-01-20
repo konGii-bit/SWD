@@ -90,7 +90,6 @@ def evalute_position(position, NN="networks/newtork_position/model.h5"):
             if position[row][col]==-8:
                 position[row][col]=-2
     position=np.array(position)
-    print(position)
     model = models.load_model(NN)
     return float(model.predict(position.reshape(-1,8,8),verbose = 0))
 
