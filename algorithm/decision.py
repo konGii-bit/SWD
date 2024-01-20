@@ -39,6 +39,9 @@ def point_filter(move_ranking):
 
     return move_ranking
 
+##################################
+#          TOPSIS
+##################################
 
 #DONE
 def topsis(move_ranking, w):
@@ -81,8 +84,177 @@ def topsis(move_ranking, w):
     return pos
 
 
-def spcs(move_ranking, weights):
+#######################################
+# SFCP
+#######################################
+def ul_find(u, l):
+    # wyznaczanie punktow uj i lj
+    k = len(u)
+    uj = []
+    lj = []
+    uj.append(u)
+    lj.append(l)
+
+    for j in range(k-1):
+        d = []
+        for i in range(k):
+            d.append((uj[j][i] - lj[j][i]) / 2)
+        d.sort()
+
+        uj.append([0 for i in range(k)])
+        lj.append([0 for i in range(k)])
+        for i in range(k):
+            if i+1 <= j:
+                uj[j+1][i] = uj[j][i]
+                lj[j+1][i] = lj[j][i]
+            else:
+                uj[j+1][i] = uj[j][i] - d[j]
+                lj[j+1][i] = lj[j][i] + d[j]
+    return uj, lj
+
+
+def order_ul(u, l):
+    # porzadkuje uj, lj
+    U = l + u[::-1]
+    return U
+
+def distance_point_line(u, a, b):
+    # Przekształć punkty na wektory
+    u = np.array(u)
+    a = np.array(a)
+    b = np.array(b)
+
+    # Wektor odcinka ab
+    ab = b - a
+
+    # Wektor u-a
+    ua = u - a
+
+    # Proekcja wektora u-a na wektor ab
+    projection = np.dot(ua, ab) / np.dot(ab, ab) * ab
+    projection_point = a + projection
+    dim = len(projection_point)
+    flag = True
+    for i in range(dim):
+        if projection_point[i] < b[i]: flag = False
+    if flag: return b
+
+    flag = True
+    for i in range(dim):
+        if projection_point[i] > a[i]: flag = False
+    if flag: return a
+
+    return projection_point
+
+def L_inf(x, y, path):
+    # norma czebyszewa dla rzutu znormalizowana do 0 1
+    l = path[0]
+    u = path[-1]
+
+    n = len(x)
+    mx = np.abs(x[0] - y[0]) / (u[0] - l[0])
+    for i in range(n):
+        d = np.abs(x[i] - y[i]) / (u[i] - l[i])
+        if d > mx: mx = d
+    return mx
+
+def distance_point_path(u, path):
+    # znajduje dystans d(u, path)
+    n = len(path)
+    p_optimal = []
+    d_optimal = []
+    
+    for i in range(n-1):
+        A = path[i]
+        B = path[i+1]
+        p = distance_point_line(u, A, B)
+        d = L_inf(u, p, path)
+        p_optimal.append(p)
+        d_optimal.append(d)
+
+    mx = d_optimal[0]
+    inx = 0
+    for i in range(n-1):
+        if (d_optimal[i] < mx): mx, inx = d_optimal[i], i
+    d = mx
+    p = p_optimal[inx]
+    return d, p
+
+
+
+def integrate_path(path, x):
+    def d(a,b):
+        d = len(a)
+        s = 0
+        for i in range(d):
+            s += (a[i]-b[i])**2
+        return s**0.5
+
+    total = 0
+    partial = 0
+    n = len(path)
+    flag = True
+    dim = len(x)
+    for i in range(n-1):
+        reached = True
+        u = path[i]
+        l = path[i+1]
+        s = d(u,l)
+        total += s
+        for j in range(dim):
+            if not (u[j] <= x[j] <= l[j]): reached = False
+        if reached:
+            partial += d(u,x)
+            flag = False
+        if flag: partial += s
+
+    return partial/total
+
+
+def score_point(U, L, p):
+    score = 0
+    for u in U:
+        for l in L:
+            dim = len(p)
+            flag = True
+            for i in range(dim):
+                if not (l[i] <= p[i] <= u[i]): flag = False
+            if flag:
+                res = ul_find(u,l)
+                res = order_ul(*res)
+                d, c = distance_point_path(p, res)
+                score += integrate_path(res, c) - d # maksymalizacja drogi z minimalizacja odleglosci
+    return score
+
+
+def check_overkill_status(point):
+    d = len(point)
+    for i in range(d):
+        if point[i] > 5: return True
+
+
+def score_points(U, L, points):
+    for point in points:
+        if check_overkill_status(point): return points.index(point)
+    scores = []
+    for point in points:
+        scores.append(score_point(U,L,point))
+    return scores.index(max(scores))
+
+def run_sfcp(points):
+    L = [[-10,-10,-10]]
+    U = [[10,10,10]]
+    return score_points(U, L, points)
+
+def spcs(move_ranking):
+    print("SPCS")
     # move_ranking  zawiera liste [pozycja, ocena]
     # kazda ocena ma 3 elementy
-    # wektor wag ukreslony w pliku tekstowym
-    pass
+    x = []
+    for i in range(len(move_ranking)):
+        x.append(move_ranking[i][1:])
+    x = np.array(x)
+
+    inx = run_sfcp(x)
+    pos = move_ranking[inx][0]
+    return pos
