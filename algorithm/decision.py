@@ -5,7 +5,7 @@ import numpy as np
 
 # DONE
 def read_algorithm_values():
-    file_path = os.path.join("..", "database", "algorithm_settings")
+    file_path = os.path.join("database", "algorithm_settings")
     param = []
     with open(file_path, "r") as file:
         i = 0
