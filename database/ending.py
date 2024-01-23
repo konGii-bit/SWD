@@ -105,7 +105,7 @@ def matrix_to_fen(position_matrix):
     fen = '/'.join(fen_parts)
 
     # Dodaj informacje o kolorze i możliwościach ruchu
-    fen += ' w - - 0 1'  # Zawsze zaczynamy od danych dla czarnych(tych na goze planszy)
+    fen += ' b - - 0 1'  # Zawsze zaczynamy od danych dla czarnych(tych na dole)
 
     return fen
 '''
