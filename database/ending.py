@@ -10,10 +10,10 @@ def in_in_theory(position):
     """
    Sprawdza, czy w macierzy jest 7 lub mniej niezerowych elementów czyli jest w teorii zamknięcia
    """
-
-
-    flattened_matrix = np.matrix.flatten(position)
+    position = np.matrix(position)
+    flattened_matrix = np.ndarray.flatten(position)
     non_zero_count = np.count_nonzero(flattened_matrix)
+
     return non_zero_count <= 7
 
 
@@ -41,7 +41,7 @@ def get_move_from_theory(position):
     for square, piece in board.piece_map().items():
         rank, file = chess.square_rank(square), chess.square_file(square)
 
-        updated_position_matrix[rank][file] = piece.piece_type * (-1 if piece.color == chess.BLACK else 1)
+        updated_position_matrix[rank][file] = piece.piece_type * (1 if piece.color == chess.BLACK else -1)
     for i in range(0,8):
         for j in range(0,8):
             if updated_position_matrix[i][j] == 4:
@@ -65,22 +65,22 @@ def matrix_to_fen(position_matrix):
     """
     piece_mapping = {
         0: '.',
-        -1: 'p',  # Czarny pionek
-        -2: 'r',  # Czarna wieża
-        -3: 'n',  # Czarny skoczek
-        -4: 'b',  # Czarny goniec
-        -5: 'q',  # Czarna królowa
-        -6: 'k',  # Czarny król (bez możliwości roszady)
-        -7: 'k',  # Czarny król (z możliwością roszady)
-        -8: 'r',  # Czarna wieża (nie wykonała ruchu)
-        1: 'P',  # Biały pionek
-        2: 'R',  # Biała wieża
-        3: 'N',  # Biały skoczek
-        4: 'B',  # Biały goniec
-        5: 'Q',  # Biała królowa
-        6: 'K',  # Biały król (bez możliwości roszady)
-        7: 'K',  # Biały król (z możliwością roszady)
-        8: 'R'   # Biała wieża (nie wykonała ruchu)
+        -1: 'P',
+        -2: 'R',
+        -3: 'N',
+        -4: 'B',
+        -5: 'Q',
+        -6: 'K',
+        -7: 'K',
+        -8: 'R',
+        1: 'p',
+        2: 'r',
+        3: 'n',
+        4: 'b',
+        5: 'q',
+        6: 'k',
+        7: 'k',
+        8: 'r'
     }
 
     fen_parts = []
@@ -109,16 +109,16 @@ def matrix_to_fen(position_matrix):
 
     return fen
 '''
-# Przykład użycia
+# Przykład użycia 
 initial_position = np.array([
-    [2, 3, 4, 6, 5, 4, 3, 2],
-    [1, 1, 1, 1, 1, 1, 1, 1],
-    [0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0,-1, 0, 0, 0, 0],
-    [-1, -1, -1, 0, -1, -1, -1, -1],
-    [-2, -3, -4, -6, -5, -4, -3, -2]
+ [-8, -3, -4, -5, -7, -4, -3, -8],
+ [-1, -1, -1, -1,  -1, -1, -1, -1],
+ [ 0,  0  ,0,  0  ,0,  0  ,0,  0],
+ [ 0 , 0  ,0 , 0  ,0 , 0  ,0 , 0],
+ [ 0  ,0  ,0  ,0  ,0  ,0  ,0  ,0],
+ [ 0  ,0  ,0  ,0  ,0  ,0  ,0,  0],
+ [ 1  ,1 , 1  ,1 , 1  ,1 , 1 , 1],
+ [ 8  ,3,  4  ,5,  7  ,4,  3  ,8]
 ])
 
 # Pobierz zaktualizowaną pozycję po wykonaniu ruchu
